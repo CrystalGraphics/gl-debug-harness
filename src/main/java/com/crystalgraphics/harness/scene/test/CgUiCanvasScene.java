@@ -1,14 +1,20 @@
 package com.crystalgraphics.harness.scene.test;
 
 import com.crystalgraphics.api.canvas.CgCanvas;
+import com.crystalgraphics.api.canvas.CgCanvasFrame;
+import com.crystalgraphics.api.canvas.CgCanvasPresenter;
+import com.crystalgraphics.api.canvas.CgCanvasRecorder;
+import com.crystalgraphics.api.canvas.CgPaintChunk;
 import com.crystalgraphics.api.paint.effect.CgShadow;
 import com.crystalgraphics.api.paint.gradient.CgGradient;
 import com.crystalgraphics.api.paint.pattern.CgGrid;
 import com.crystalgraphics.api.vector.CgCornerRadii;
+import com.crystalgraphics.gpu.resource.CgTexture2D;
 import com.crystalgraphics.harness.FrameInfo;
 import com.crystalgraphics.harness.InteractiveSceneLifecycle;
 import com.crystalgraphics.harness.config.HarnessContext;
 import com.crystalgraphics.render.stage.CgRenderStage;
+import com.crystalgraphics.render.stage.CgStageFrame;
 
 /**
  * The UI canvas, a station per feature on a HUD stage: fills, corners, borders, gradients, grids, shadows, opacity
@@ -21,7 +27,7 @@ public final class CgUiCanvasScene implements InteractiveSceneLifecycle {
     static final String[] STATIONS = {
             "flat", "radii", "elliptical", "border", "split border", "linear", "radial", "conic",
             "two-point", "repeat", "grid", "checker", "shadow", "inset", "opacity", "rotated",
-            "clip nest", "round clip", "rotated clip", "snap", "order", "many"};
+            "clip nest", "round clip", "rotated clip", "snap", "order", "many", "chunk", "frame", "image", "mask"};
 
     private static final float CELL = 150f, PAD = 20f, SIZE = 110f;
     private static final int COLUMNS = 8;
@@ -36,14 +42,29 @@ public final class CgUiCanvasScene implements InteractiveSceneLifecycle {
     private static final CgGrid CHECKER = CgGrid.checker(0xFFC0C0C0, 0xFF404040).cell(10, 10);
 
     private CgRenderStage.Registration hud;
+    private static CgTexture2D logo;
     private boolean running = true;
     private int turns;
 
+    // UI4: a kept chunk replayed every frame, checked against a fresh paint once
+    private final CgPaintChunk kept = new CgPaintChunk(), fresh = new CgPaintChunk();
+    private CgPaintChunk.Refusal keptWhy;
+    private int replays;
+    private String check = "not run";
+    // UI4: a frame recorded off the render thread once, then moved by its values alone
+    private final CgCanvasRecorder recorder = new CgCanvasRecorder();
+    private final CgCanvasPresenter presenter = new CgCanvasPresenter();
+    private int recorded, redrawn, scroller;
+
     @Override
     public void init(HarnessContext ctx) {
+        logo = CgTexture2D.create("crystalgraphics:textures/gui/logo.png");
         hud = CgRenderStage.HUD.register(0, frame -> {
             turns++;
-            draw(CgCanvas.on(frame));
+            CgCanvas canvas = CgCanvas.on(frame);
+            draw(canvas);
+            chunkStation(canvas);
+            frameStation(frame, canvas);
         });
     }
 
@@ -130,14 +151,97 @@ public final class CgUiCanvasScene implements InteractiveSceneLifecycle {
                     else c.box(px, py, 2f, 3f).fill(0xFFE04080).radius(1).draw();
                 }
             }
+            case "image" -> {
+                c.fill(0, 0, SIZE, SIZE, CHECKER);
+                c.image(logo, 0, 0, SIZE, SIZE);
+            }
+            case "mask" -> {
+                c.fill(0, 0, SIZE, SIZE, 0xFF303030);
+                c.box(0, 0, SIZE, SIZE).mask(logo, 0xFFFFC040).draw();
+            }
+            case "chunk", "frame" -> {
+                // drawn after the grid: see chunkStation and frameStation
+            }
             default -> throw new IllegalStateException(name);
         }
+    }
+
+    /** Where station {@code name} sits. */
+    private static float[] at(String name) {
+        for (int i = 0; i < STATIONS.length; i++) {
+            if (STATIONS[i].equals(name)) return new float[] {PAD + (i % COLUMNS) * CELL, PAD + (i / COLUMNS) * CELL};
+        }
+        throw new IllegalArgumentException(name);
+    }
+
+    /** A gradient, a rotated bordered box and a rounded clip: every renumbering a replay makes. */
+    private static void chunkPaint(CgCanvas c) {
+        c.save().clip(0, 0, SIZE, SIZE, CgCornerRadii.of(18));
+        c.fill(0, 0, SIZE, SIZE, CONIC);
+        c.translate(SIZE / 2, SIZE / 2).rotate(15).translate(-30, -30);
+        c.box(0, 0, 60, 60).fill(LINEAR).radius(8).border(2, 0xFFFFFFFF).draw();
+        c.restore();
+    }
+
+    private void chunkStation(CgCanvas c) {
+        float[] p = at("chunk");
+        c.save().translate(p[0], p[1]);
+        if (!kept.kept() || !c.replay(kept)) {
+            c.beginChunk();
+            chunkPaint(c);
+            keptWhy = c.endChunk(kept);
+        } else {
+            replays++;
+        }
+        if (turns == 200) {
+            // The check mode: a fresh paint captured on the side must match what is kept
+            c.beginChunk();
+            chunkPaint(c);
+            c.endChunk(fresh);
+            String differs = kept.differs(fresh);
+            check = differs == null ? "same" : differs;
+        }
+        c.restore();
+    }
+
+    private void frameStation(CgStageFrame stage, CgCanvas c) {
+        float[] p = at("frame");
+        // Where the frame's box was recorded: an outline drawn straight on the stage's canvas
+        c.box(p[0], p[1], 60, 60).fill(0).border(1, 0xFFFFFFFF).draw();
+        if (presenter.presented() == null) {
+            int w = stage.width(), h = stage.height();
+            CgCanvasFrame[] sealed = new CgCanvasFrame[1];
+            Thread worker = new Thread(() -> {
+                CgCanvas f = recorder.begin(w, h);
+                f.save().translate(p[0], p[1]);
+                scroller = f.movable();
+                f.box(0, 0, 60, 60).fill(0xFF20C0FF).radius(10).draw();
+                f.restore();
+                sealed[0] = recorder.seal();
+            }, "ui-canvas-recorder");
+            worker.start();
+            try {
+                worker.join();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+            recorded++;
+            presenter.present(stage, sealed[0]);
+            return;
+        }
+        presenter.presented().values().translate(scroller, 40f, 30f);
+        if (presenter.redraw(stage)) redrawn++;
     }
 
     @Override
     public void dispose() {
         if (hud != null) hud.close();
         System.out.println("[ui-canvas] HUD turns: " + turns);
+        System.out.println("[ui-canvas] chunk: kept " + keptWhy + ", replayed " + replays + ", check " + check);
+        System.out.println("[ui-canvas] frame: recorded " + recorded + ", redrawn " + redrawn + " under moved values");
+        presenter.release();
+        recorder.release();
         running = false;
     }
 
