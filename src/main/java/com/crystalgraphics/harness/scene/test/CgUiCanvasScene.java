@@ -5,16 +5,23 @@ import com.crystalgraphics.api.canvas.CgCanvasFrame;
 import com.crystalgraphics.api.canvas.CgCanvasPresenter;
 import com.crystalgraphics.api.canvas.CgCanvasRecorder;
 import com.crystalgraphics.api.canvas.CgPaintChunk;
+import com.crystalgraphics.api.font.CgFont;
+import com.crystalgraphics.api.font.CgFontStyle;
 import com.crystalgraphics.api.paint.effect.CgShadow;
 import com.crystalgraphics.api.paint.gradient.CgGradient;
 import com.crystalgraphics.api.paint.pattern.CgGrid;
+import com.crystalgraphics.api.text.CgText;
+import com.crystalgraphics.audio.CgAudioEngine;
 import com.crystalgraphics.api.vector.CgCornerRadii;
 import com.crystalgraphics.gpu.resource.CgTexture2D;
 import com.crystalgraphics.harness.FrameInfo;
 import com.crystalgraphics.harness.InteractiveSceneLifecycle;
 import com.crystalgraphics.harness.config.HarnessContext;
+import com.crystalgraphics.harness.util.HarnessFontUtil;
 import com.crystalgraphics.render.stage.CgRenderStage;
 import com.crystalgraphics.render.stage.CgStageFrame;
+import com.crystalgraphics.text.render.CgTextGamma;
+import com.crystalgraphics.frame.CgWorld;
 
 /**
  * The UI canvas, a station per feature on a HUD stage: fills, corners, borders, gradients, grids, shadows, opacity
@@ -27,7 +34,8 @@ public final class CgUiCanvasScene implements InteractiveSceneLifecycle {
     static final String[] STATIONS = {
             "flat", "radii", "elliptical", "border", "split border", "linear", "radial", "conic",
             "two-point", "repeat", "grid", "checker", "shadow", "inset", "opacity", "rotated",
-            "clip nest", "round clip", "rotated clip", "snap", "order", "many", "chunk", "frame", "image", "mask"};
+            "clip nest", "round clip", "rotated clip", "snap", "order", "many", "chunk", "frame", "image", "mask",
+            "text", "text old", "text turned", "text chunk"};
 
     private static final float CELL = 150f, PAD = 20f, SIZE = 110f;
     private static final int COLUMNS = 8;
@@ -55,16 +63,33 @@ public final class CgUiCanvasScene implements InteractiveSceneLifecycle {
     private final CgCanvasRecorder recorder = new CgCanvasRecorder();
     private final CgCanvasPresenter presenter = new CgCanvasPresenter();
     private int recorded, redrawn, scroller;
+    // UI5: one text value on the new canvas, on the old for comparison, transformed, and kept in a chunk
+    private CgText text;
+    private final CgPaintChunk keptText = new CgPaintChunk();
+    private CgPaintChunk.Refusal keptTextWhy;
+    private int textReplays, textDegraded, textStale;
+    // UI5: the engine's plain subtitle line, which draws on the new canvas
+    private CgAudioEngine audio;
+    private long subtitle;
 
     @Override
     public void init(HarnessContext ctx) {
         logo = CgTexture2D.create("crystalgraphics:textures/gui/logo.png");
+        CgFont font = CgFont.load(HarnessFontUtil.resolveFontPath(HarnessFontUtil.LATIN_FONT), CgFontStyle.REGULAR, 18);
+        text = CgText.of("Wrapped text, Ag 18").font(font).size(18).maxWidth(SIZE);
+        CgWorld client = CgWorld.client();
+        if (client.subsystem(CgAudioEngine.class) == null) client.add(new CgAudioEngine());
+        audio = client.subsystem(CgAudioEngine.class);
+        subtitle = audio.subtitles().key();
+        audio.subtitles().queueDriven(subtitle, "A plain subtitle line, on the new canvas", null, null, 3600.0);
         hud = CgRenderStage.HUD.register(0, frame -> {
             turns++;
+            audio.subtitles().drive(subtitle, turns / 60.0);
             CgCanvas canvas = CgCanvas.on(frame);
             draw(canvas);
             chunkStation(canvas);
             frameStation(frame, canvas);
+            textStations(frame, canvas);
         });
     }
 
@@ -73,7 +98,7 @@ public final class CgUiCanvasScene implements InteractiveSceneLifecycle {
     }
 
     private static void draw(CgCanvas c) {
-        c.fill(0, 0, COLUMNS * CELL + PAD, 3 * CELL + PAD, 0xFF181A20);
+        c.fill(0, 0, COLUMNS * CELL + PAD, 4 * CELL + PAD, 0xFF181A20);
         for (int i = 0; i < STATIONS.length; i++) {
             float x = PAD + (i % COLUMNS) * CELL, y = PAD + (i / COLUMNS) * CELL;
             c.save().translate(x, y);
@@ -159,8 +184,8 @@ public final class CgUiCanvasScene implements InteractiveSceneLifecycle {
                 c.fill(0, 0, SIZE, SIZE, 0xFF303030);
                 c.box(0, 0, SIZE, SIZE).mask(logo, 0xFFFFC040).draw();
             }
-            case "chunk", "frame" -> {
-                // drawn after the grid: see chunkStation and frameStation
+            case "chunk", "frame", "text", "text old", "text turned", "text chunk" -> {
+                // drawn after the grid: see chunkStation, frameStation and textStations
             }
             default -> throw new IllegalStateException(name);
         }
@@ -234,12 +259,43 @@ public final class CgUiCanvasScene implements InteractiveSceneLifecycle {
         if (presenter.redraw(stage)) redrawn++;
     }
 
+    private void textStations(CgStageFrame stage, CgCanvas c) {
+        float[] p = at("text");
+        c.text(text, p[0], p[1]);
+        // The same draw on the old canvas, at the same place in its cell: the two cells must match
+        float[] o = at("text old");
+        stage.canvas().text().text(text.text()).font(text.font()).targetPx(text.size()).constraints(SIZE, 0)
+                .at(o[0], o[1]).submit();
+        float[] t = at("text turned");
+        c.save().translate(t[0] + 10, t[1] + 30).rotate(-12).scale(1.4f, 1.4f).opacity(0.8f);
+        c.text(text.maxWidth(80), 0, 0, 0xFFFFD040);
+        c.restore();
+        float[] k = at("text chunk");
+        c.save().translate(k[0], k[1]);
+        // From turn 250 another gamma: the kept glyph quads are stale once, then kept again
+        c.textGamma(turns < 250 ? CgTextGamma.initial() : CgTextGamma.NONE);
+        boolean wasKept = keptText.kept();
+        if (!wasKept || !c.replay(keptText)) {
+            if (wasKept && keptText.refusal() == CgPaintChunk.Refusal.STALE_TEXT) textStale++;
+            c.beginChunk();
+            c.box(0, 0, SIZE, SIZE).fill(0xFF283040).radius(10).draw();
+            c.text(text, 6, 6, 0xFF80E0FF);
+            keptTextWhy = c.endChunk(keptText);
+            if (keptTextWhy == CgPaintChunk.Refusal.DEGRADED) textDegraded++;
+        } else {
+            textReplays++;
+        }
+        c.restore();
+    }
+
     @Override
     public void dispose() {
         if (hud != null) hud.close();
         System.out.println("[ui-canvas] HUD turns: " + turns);
         System.out.println("[ui-canvas] chunk: kept " + keptWhy + ", replayed " + replays + ", check " + check);
         System.out.println("[ui-canvas] frame: recorded " + recorded + ", redrawn " + redrawn + " under moved values");
+        System.out.println("[ui-canvas] text chunk: kept " + keptTextWhy + ", refused degraded " + textDegraded
+                + ", stale " + textStale + ", replayed " + textReplays);
         presenter.release();
         recorder.release();
         running = false;

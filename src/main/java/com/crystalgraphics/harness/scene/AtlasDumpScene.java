@@ -147,7 +147,7 @@ public class AtlasDumpScene implements HarnessSceneLifecycle {
                 LOGGER.info("[Harness] Bitmap prewarm complete at frame " + frame);
             } else {
                 canvas.text().layout(bitmapLayout).font(bitmapFont).at(20.0f, 40.0f)
-                        .color(0xFFFFFF).pose(poseStack).submit();
+                        .color(0xFFFFFF).pose(poseStack.last().pose()).submit();
                 canvas.flush();
                 LOGGER.info("[Harness] Bitmap pass: drew at " + bitmapPxSize + "px");
             }
@@ -174,7 +174,7 @@ public class AtlasDumpScene implements HarnessSceneLifecycle {
                 for (long f = 1; f <= framesNeeded; f++) {
                     registry.tickFrame(frame + f);
                     canvas.text().layout(msdfLayout).font(msdfFont).at(20.0f, 80.0f)
-                            .color(0xFFFFFF).pose(poseStack).submit();
+                            .color(0xFFFFFF).pose(poseStack.last().pose()).submit();
                     canvas.flush();
                 }
                 frame += framesNeeded;
@@ -258,7 +258,7 @@ public class AtlasDumpScene implements HarnessSceneLifecycle {
         for (int i = 0; i < maxFrames; i++) {
             frame++;
             registry.tickFrame(frame);
-            canvas.text().layout(layout).font(font).at(x, y).color(0xFFFFFF).pose(poseStack).submit();
+            canvas.text().layout(layout).font(font).at(x, y).color(0xFFFFFF).pose(poseStack.last().pose()).submit();
             canvas.flush();
 
             int currentSlots = countTotalAtlasSlots(registry, font);

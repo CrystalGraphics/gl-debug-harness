@@ -142,7 +142,7 @@ public class TextScene2D implements HarnessSceneLifecycle {
         // The top label: identity pose, at (20, 20)
         PoseStack topLabelPose = new PoseStack();
         topCanvas.text().layout(topLabelLayout).font(font).at(20.0f, 20.0f)
-                .color(TOP_LABEL_COLOR).pose(topLabelPose).submit();
+                .color(TOP_LABEL_COLOR).pose(topLabelPose.last().pose()).submit();
         topCanvas.flush();
         frame++;
 
@@ -168,7 +168,7 @@ public class TextScene2D implements HarnessSceneLifecycle {
                 yDraw /= scale;
             }
 
-            bandCanvases[bandIdx].text().layout(layout).font(font).at(xDraw, yDraw).color(0xFFFFFF).pose(poseStack).submit();
+            bandCanvases[bandIdx].text().layout(layout).font(font).at(xDraw, yDraw).color(0xFFFFFF).pose(poseStack.last().pose()).submit();
             bandCanvases[bandIdx].flush();
             frame++;
         }
@@ -225,7 +225,7 @@ public class TextScene2D implements HarnessSceneLifecycle {
 
             PoseStack topLabelPose = new PoseStack();
             topCanvas.text().layout(topLabelLayout).font(font).at(topLabelX, topLabelY)
-                    .color(topLabelColor).pose(topLabelPose).submit();
+                    .color(topLabelColor).pose(topLabelPose.last().pose()).submit();
             topCanvas.flush();
 
             for (int bandIdx = 0; bandIdx < scales.size(); bandIdx++) {
@@ -239,7 +239,7 @@ public class TextScene2D implements HarnessSceneLifecycle {
                     yDraw /= scale;
                 }
                 bandCanvases[bandIdx].text().layout(layouts[bandIdx]).font(font).at(xDraw, yDraw)
-                        .color(0xFFFFFF).pose(poseStack).submit();
+                        .color(0xFFFFFF).pose(poseStack.last().pose()).submit();
                 bandCanvases[bandIdx].flush();
             }
         }

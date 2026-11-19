@@ -286,9 +286,9 @@ public class TextScene3D implements InteractiveSceneLifecycle, CgSystemInput.Mou
 
         try (CgTrace.Zone ignored = CgTrace.zone(CgChannels.MISC, "kanjiWorldDraw")) {
             canvas.camera(HarnessCanvas.world(ctx.getProjection(), ctx.getScreenWidth(), ctx.getScreenHeight()));
-            withShadow(canvas.text().layout(kanjiWorldLayout).at(0.0f, 0.0f).pose(poseStack)).submit();
-            withShadow(canvas.text().text(ARIAL_PRINTABLE_CHARS).at(0.0f, 2112.0f).constraints(500,0).font(labelFont).pose(poseStack)).submit();
-            withShadow(canvas.text().text(ARIAL_PRINTABLE_CHARS).at(0.0f, 2112.0f).constraints(500,0).font(minecraftFont).pose(poseStack)).submit();
+            withShadow(canvas.text().layout(kanjiWorldLayout).at(0.0f, 0.0f).pose(poseStack.last().pose())).submit();
+            withShadow(canvas.text().text(ARIAL_PRINTABLE_CHARS).at(0.0f, 2112.0f).constraints(500,0).font(labelFont).pose(poseStack.last().pose())).submit();
+            withShadow(canvas.text().text(ARIAL_PRINTABLE_CHARS).at(0.0f, 2112.0f).constraints(500,0).font(minecraftFont).pose(poseStack.last().pose())).submit();
             canvas.flush();
         }
 
@@ -345,7 +345,7 @@ public class TextScene3D implements InteractiveSceneLifecycle, CgSystemInput.Mou
                     // layout itself, applying the same scale-aware constraint division .paragraph()
                     // gets below.
                     CgTextDraw labelDraw = canvas.text().text(s.label).constraints(wrapWidth, 0)
-                            .font(labelFont).pose(pose);
+                            .font(labelFont).pose(pose.last().pose());
                     float labelHeightDesign = labelDraw.measure().totalHeight() * scrollScale;
                     labelDraw.at(MARGIN / scrollScale, y / scrollScale).color(LABEL_COLOR).submit();
                     // Same *scrollScale conversion as sectionHeightDesign below -- now that the
@@ -371,7 +371,7 @@ public class TextScene3D implements InteractiveSceneLifecycle, CgSystemInput.Mou
                 // otherwise y would be a mix of design-space (MARGIN/SECTION_GAP) and local-space
                 // (sectionHeight) units.
                 CgTextDraw bodyDraw = canvas.text().paragraph(s.paragraph).constraints(wrapWidth, 0)
-                                                       .font(latinRegular).pose(pose);
+                                                       .font(latinRegular).pose(pose.last().pose());
                 float sectionHeightDesign = bodyDraw.measure().totalHeight() * scrollScale;
                 bodyDraw.at(MARGIN / scrollScale, y / scrollScale).color(BODY_COLOR).submit();
                 y += sectionHeightDesign + SECTION_GAP;
@@ -381,7 +381,7 @@ public class TextScene3D implements InteractiveSceneLifecycle, CgSystemInput.Mou
 
             pose = new PoseStack();
             pose.scale(2, 2, 1);
-            canvas.text().text(String.format("Scale: %.1fx ", scrollScale)).font(labelFont).at(10, 0).pose(pose).submit();
+            canvas.text().text(String.format("Scale: %.1fx ", scrollScale)).font(labelFont).at(10, 0).pose(pose.last().pose()).submit();
             canvas.flush();
         }
     }
@@ -449,7 +449,7 @@ public class TextScene3D implements InteractiveSceneLifecycle, CgSystemInput.Mou
                 new float[]{0f}, new int[]{0, 0}, new CgTextDecorationRect[]{guide},
                 new boolean[0], new boolean[0]);
         CgTextLayout guideLayout = new CgTextLayout(List.of(List.of()), 0f, 0f, latinRegular.getMetrics(), baked);
-        canvas.text().layout(guideLayout).font(latinRegular).at(0f, 0f).color(0xFF00FF00).pose(pose).submit();
+        canvas.text().layout(guideLayout).font(latinRegular).at(0f, 0f).color(0xFF00FF00).pose(pose.last().pose()).submit();
     }
 
     public void dispose() {}

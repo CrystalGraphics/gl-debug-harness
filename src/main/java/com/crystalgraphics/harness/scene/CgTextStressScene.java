@@ -284,7 +284,7 @@ public class CgTextStressScene implements InteractiveSceneLifecycle {
                     Label label = labels.get(i);
                     canvas.text().layout(label.layout).font(font)
                             .at(label.x, label.y).color(0xFFFFFF)
-                            .pose(poseStack).submit();
+                            .pose(poseStack.last().pose()).submit();
                 }
                 canvas.flush();
             }

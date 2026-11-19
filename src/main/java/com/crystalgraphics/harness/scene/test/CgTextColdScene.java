@@ -90,7 +90,7 @@ public class CgTextColdScene implements InteractiveSceneLifecycle {
             pose.translate(20f, 20f + i * 18f * scale, 0f);
             pose.scale(scale, scale, 1f);
             boolean whole = text.text().layout(CgTextLayout.of(LABELS[i], font).build())
-                    .font(font).pose(pose).at(0f, 0f).color(0xFFFFFFFF).submit();
+                    .font(font).pose(pose.last().pose()).at(0f, 0f).color(0xFFFFFFFF).submit();
             if (!whole) incomplete++;
         }
         text.flush();
@@ -124,7 +124,7 @@ public class CgTextColdScene implements InteractiveSceneLifecycle {
         pose.translate(20f, h - 60f, 0f);
         pose.scale(scale, scale, 1f);
         boolean whole = text.text().layout(CgTextLayout.of(PRIMER, primer).build())
-                .font(primer).pose(pose).at(0f, 0f).color(0xFF9FD8FF).submit();
+                .font(primer).pose(pose.last().pose()).at(0f, 0f).color(0xFF9FD8FF).submit();
         text.flush();
         if (whole) primedFor++;
     }

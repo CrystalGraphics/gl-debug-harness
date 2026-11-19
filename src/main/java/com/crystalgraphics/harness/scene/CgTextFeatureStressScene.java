@@ -282,11 +282,11 @@ public class CgTextFeatureStressScene implements InteractiveSceneLifecycle {
                     poseStack.translate(x, y, 0f);
                     applyModeTransform();
                     canvas.text().layout(layouts.get(i)).font(latinFont)
-                            .at(0f, 0f).color(0xFFFFFF).pose(poseStack).submit();
+                            .at(0f, 0f).color(0xFFFFFF).pose(poseStack.last().pose()).submit();
                     poseStack.popPose();
                 } else {
                     canvas.text().layout(layouts.get(i)).font(latinFont)
-                            .at(x, y).color(0xFFFFFF).pose(poseStack).submit();
+                            .at(x, y).color(0xFFFFFF).pose(poseStack.last().pose()).submit();
                 }
             }
             canvas.flush();
