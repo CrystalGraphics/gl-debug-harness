@@ -13,6 +13,12 @@ import com.crystalgraphics.api.paint.pattern.CgGrid;
 import com.crystalgraphics.api.text.CgText;
 import com.crystalgraphics.audio.CgAudioEngine;
 import com.crystalgraphics.api.vector.CgCornerRadii;
+import com.crystalgraphics.render.ui.path.CgPathCache;
+import com.crystalgraphics.api.vector.CgVectorPath;
+import com.crystalgraphics.api.vector.CgStrokeJoin;
+import com.crystalgraphics.api.vector.CgStrokeCap;
+import com.crystalgraphics.api.vector.CgStroke;
+import com.crystalgraphics.api.vector.CgFillRule;
 import com.crystalgraphics.gpu.resource.CgTexture2D;
 import com.crystalgraphics.harness.FrameInfo;
 import com.crystalgraphics.harness.InteractiveSceneLifecycle;
@@ -35,7 +41,9 @@ public final class CgUiCanvasScene implements InteractiveSceneLifecycle {
             "flat", "radii", "elliptical", "border", "split border", "linear", "radial", "conic",
             "two-point", "repeat", "grid", "checker", "shadow", "inset", "opacity", "rotated",
             "clip nest", "round clip", "rotated clip", "snap", "order", "many", "chunk", "frame", "image", "mask",
-            "text", "text old", "text turned", "text chunk"};
+            "text", "text old", "text turned", "text chunk",
+            "path fill", "path even-odd", "path gradient", "joins", "caps", "dashes", "trim", "hairline",
+            "path turned", "path large", "cached", "uncached", "path circle", "box circle", "shared A", "shared B"};
 
     private static final float CELL = 150f, PAD = 20f, SIZE = 110f;
     private static final int COLUMNS = 8;
@@ -48,6 +56,30 @@ public final class CgUiCanvasScene implements InteractiveSceneLifecycle {
     private static final CgGradient REPEAT = CgGradient.linear(45).stop(0, 0xFF303030).stop(0.1f, 0xFFE0E0E0).repeat();
     private static final CgGrid GRID = CgGrid.lines(0xFF80FFA0).cell(16, 16).width(1, 1);
     private static final CgGrid CHECKER = CgGrid.checker(0xFFC0C0C0, 0xFF404040).cell(10, 10);
+
+    // UI6's paths
+    private static final CgVectorPath STAR = star(SIZE / 2, SIZE / 2, SIZE / 2, SIZE / 5, 5);
+    private static final CgVectorPath BADGE = CgVectorPath.builder()
+            .addRoundRect(5, 15, 100, 80, CgCornerRadii.of(16)).addCircle(80, 40, 18).addCircle(30, 70, 12)
+            .fillRule(CgFillRule.EVEN_ODD).build();
+    private static final CgVectorPath ZIGZAG = CgVectorPath.builder()
+            .moveTo(8, 20).lineTo(35, 2).lineTo(60, 20).lineTo(85, 2).lineTo(105, 20).build();
+    private static final CgVectorPath LINE = CgVectorPath.builder().moveTo(10, 10).lineTo(100, 10).build();
+    private static final CgVectorPath RING = CgVectorPath.builder().addCircle(SIZE / 2, SIZE / 2, SIZE / 2 - 8).build();
+    private static final CgVectorPath CIRCLE = CgVectorPath.builder().addCircle(SIZE / 2, SIZE / 2, SIZE / 2).build();
+    private static final CgVectorPath GIANT = star(SIZE * 1.6f, SIZE * 1.6f, SIZE * 1.6f, SIZE * 0.7f, 7);
+
+    private static CgVectorPath star(float cx, float cy, float outer, float inner, int points) {
+        CgVectorPath.Builder b = CgVectorPath.builder();
+        for (int i = 0; i < points * 2; i++) {
+            double a = Math.PI * i / points - Math.PI / 2;
+            float r = i % 2 == 0 ? outer : inner;
+            float x = cx + r * (float) Math.cos(a), y = cy + r * (float) Math.sin(a);
+            if (i == 0) b.moveTo(x, y);
+            else b.lineTo(x, y);
+        }
+        return b.close().build();
+    }
 
     private CgRenderStage.Registration hud;
     private static CgTexture2D logo;
@@ -68,6 +100,10 @@ public final class CgUiCanvasScene implements InteractiveSceneLifecycle {
     private final CgPaintChunk keptText = new CgPaintChunk();
     private CgPaintChunk.Refusal keptTextWhy;
     private int textReplays, textDegraded, textStale;
+    // UI6: two recorders on two threads drawing one path: one builds the cell, the other draws its own until it is ready
+    private final CgCanvasRecorder sharedA = new CgCanvasRecorder(), sharedB = new CgCanvasRecorder();
+    private final CgCanvasPresenter showA = new CgCanvasPresenter(), showB = new CgCanvasPresenter();
+    private int claimsBefore = -1;
     // UI5: the engine's plain subtitle line, which draws on the new canvas
     private CgAudioEngine audio;
     private long subtitle;
@@ -90,6 +126,7 @@ public final class CgUiCanvasScene implements InteractiveSceneLifecycle {
             chunkStation(canvas);
             frameStation(frame, canvas);
             textStations(frame, canvas);
+            sharedStations(frame);
         });
     }
 
@@ -98,7 +135,7 @@ public final class CgUiCanvasScene implements InteractiveSceneLifecycle {
     }
 
     private static void draw(CgCanvas c) {
-        c.fill(0, 0, COLUMNS * CELL + PAD, 4 * CELL + PAD, 0xFF181A20);
+        c.fill(0, 0, COLUMNS * CELL + PAD, 6 * CELL + PAD, 0xFF181A20);
         for (int i = 0; i < STATIONS.length; i++) {
             float x = PAD + (i % COLUMNS) * CELL, y = PAD + (i / COLUMNS) * CELL;
             c.save().translate(x, y);
@@ -184,7 +221,58 @@ public final class CgUiCanvasScene implements InteractiveSceneLifecycle {
                 c.fill(0, 0, SIZE, SIZE, 0xFF303030);
                 c.box(0, 0, SIZE, SIZE).mask(logo, 0xFFFFC040).draw();
             }
-            case "chunk", "frame", "text", "text old", "text turned", "text chunk" -> {
+            case "path fill" -> c.fill(STAR, 0xFFFFC040);
+            case "path even-odd" -> c.fill(BADGE, 0xFF40C0FF);
+            case "path gradient" -> c.fill(STAR, LINEAR);
+            case "joins" -> {
+                c.stroke(ZIGZAG, CgStroke.of(8f).join(CgStrokeJoin.MITER), 0xFFFF6060);
+                c.save().translate(0, 35);
+                c.stroke(ZIGZAG, CgStroke.of(8f).join(CgStrokeJoin.ROUND), 0xFF60FF60);
+                c.translate(0, 35);
+                c.stroke(ZIGZAG, CgStroke.of(8f).join(CgStrokeJoin.BEVEL), 0xFF6060FF);
+                c.restore();
+            }
+            case "caps" -> {
+                c.stroke(LINE, CgStroke.of(10f).cap(CgStrokeCap.BUTT), 0xFFE0E0E0);
+                c.save().translate(0, 35);
+                c.stroke(LINE, CgStroke.of(10f).cap(CgStrokeCap.ROUND), 0xFFE0E0E0);
+                c.translate(0, 35);
+                c.stroke(LINE, CgStroke.of(10f).cap(CgStrokeCap.SQUARE), 0xFFE0E0E0);
+                c.restore();
+            }
+            case "dashes" -> {
+                c.stroke(RING, CgStroke.of(4f).dash(12f, 6f), 0xFFFFA0E0);
+                c.stroke(LINE, CgStroke.of(6f).cap(CgStrokeCap.ROUND).dash(0f, 12f), 0xFFFFFFFF);
+            }
+            case "trim" -> c.stroke(RING, CgStroke.of(6f).cap(CgStrokeCap.ROUND).trim(0f, 0.65f), 0xFF80FF80);
+            case "hairline" -> {
+                for (int i = 0; i < 5; i++) {
+                    c.save().translate(0, i * 20f);
+                    c.stroke(LINE, CgStroke.of(0.2f + i * 0.2f), 0xFFFFFFFF);
+                    c.restore();
+                }
+            }
+            case "path turned" -> {
+                c.save().translate(SIZE / 2, SIZE / 2).rotate(25).scale(1.2f, 0.8f).translate(-SIZE / 2, -SIZE / 2);
+                c.fill(STAR, LINEAR);
+                c.stroke(STAR, CgStroke.of(3f).join(CgStrokeJoin.ROUND), 0xFFFFFFFF);
+                c.restore();
+            }
+            case "path large" -> {
+                c.save().scale(0.3f, 0.3f);
+                c.fill(GIANT, 0xFF9080FF);
+                c.restore();
+            }
+            case "cached" -> c.fill(BADGE, 0xFFFFFFFF);
+            case "uncached" -> {
+                // The same path at the same whole-pixel place, unsnapped: rasterised for this frame, and must match
+                c.save().pixelSnap(false);
+                c.fill(BADGE, 0xFFFFFFFF);
+                c.restore();
+            }
+            case "path circle" -> c.fill(CIRCLE, 0xFFFFFFFF);
+            case "box circle" -> c.box(0, 0, SIZE, SIZE).fill(0xFFFFFFFF).radius(SIZE / 2).draw();
+            case "chunk", "frame", "text", "text old", "text turned", "text chunk", "shared A", "shared B" -> {
                 // drawn after the grid: see chunkStation, frameStation and textStations
             }
             default -> throw new IllegalStateException(name);
@@ -288,6 +376,37 @@ public final class CgUiCanvasScene implements InteractiveSceneLifecycle {
         c.restore();
     }
 
+    private void sharedStations(CgStageFrame stage) {
+        if (claimsBefore < 0) claimsBefore = CgPathCache.SHARED.claims();
+        int w = stage.width(), h = stage.height();
+        float[] pa = at("shared A"), pb = at("shared B");
+        CgCanvasFrame[] sealed = new CgCanvasFrame[2];
+        Thread a = new Thread(() -> sealed[0] = shared(sharedA, w, h, pa), "ui-canvas-shared-a");
+        Thread b = new Thread(() -> sealed[1] = shared(sharedB, w, h, pb), "ui-canvas-shared-b");
+        a.start();
+        b.start();
+        try {
+            a.join();
+            b.join();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return;
+        }
+        showA.present(stage, sealed[0]);
+        showB.present(stage, sealed[1]);
+    }
+
+    private static CgCanvasFrame shared(CgCanvasRecorder recorder, int w, int h, float[] at) {
+        CgCanvas f = recorder.begin(w, h);
+        f.save().translate(at[0], at[1]);
+        f.fill(SHARED_PATH, 0xFFFF8040);
+        f.restore();
+        return recorder.seal();
+    }
+
+    /** Drawn by the two recorders alone, so its one cell is theirs to share. */
+    private static final CgVectorPath SHARED_PATH = star(SIZE / 2, SIZE / 2, SIZE / 2 - 4, SIZE / 4, 9);
+
     @Override
     public void dispose() {
         if (hud != null) hud.close();
@@ -296,6 +415,12 @@ public final class CgUiCanvasScene implements InteractiveSceneLifecycle {
         System.out.println("[ui-canvas] frame: recorded " + recorded + ", redrawn " + redrawn + " under moved values");
         System.out.println("[ui-canvas] text chunk: kept " + keptTextWhy + ", refused degraded " + textDegraded
                 + ", stale " + textStale + ", replayed " + textReplays);
+        System.out.println("[ui-canvas] shared path: cells claimed by the two recorders " + (CgPathCache.SHARED.claims()
+                - claimsBefore) + ", atlas resets " + CgPathCache.SHARED.resets());
+        showA.release();
+        showB.release();
+        sharedA.release();
+        sharedB.release();
         presenter.release();
         recorder.release();
         running = false;
