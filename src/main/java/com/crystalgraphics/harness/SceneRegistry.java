@@ -72,6 +72,7 @@ import com.crystalgraphics.harness.scene.test.CgVfxNovaScene;
 import com.crystalgraphics.harness.scene.test.CgVfxBenchArenaScene;
 import com.crystalgraphics.harness.scene.test.CgKitShadingScene;
 import com.crystalgraphics.harness.scene.test.CgVfxLightsScene;
+import com.crystalgraphics.harness.scene.test.CgUiCanvasScene;
 import com.crystalgraphics.harness.scene.test.CgVfxRenderersScene;
 import com.crystalgraphics.harness.scene.test.CgVfxShapesScene;
 import com.crystalgraphics.harness.scene.test.CgVfxSortGroupScene;
@@ -1897,6 +1898,18 @@ public final class SceneRegistry {
                 .clearColor(0.0f, 0.0f, 0.0f, 1.0f)
                 .build(),
             () -> new CgVfxRenderersScene()
+        );
+
+        reg.register(
+            SceneDescriptor.builder("ui-canvas")
+                .description("The UI canvas: fills, corners, borders, gradients, grids, shadows, transforms, clips, snapping, order")
+                .lifecycleMode(SceneDescriptor.LifecycleMode.INTERACTIVE)
+                .category(SceneDescriptor.Category.SCENE)
+                .needsFbo(false)
+                .needsDepthBuffer(false)
+                .clearColor(0.0f, 0.0f, 0.0f, 1.0f)
+                .build(),
+            () -> new CgUiCanvasScene()
         );
 
         reg.register(
