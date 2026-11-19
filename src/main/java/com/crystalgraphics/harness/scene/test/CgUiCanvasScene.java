@@ -2,11 +2,15 @@ package com.crystalgraphics.harness.scene.test;
 
 import com.crystalgraphics.api.canvas.CgCanvas;
 import com.crystalgraphics.api.canvas.CgCanvasFrame;
+import com.crystalgraphics.api.canvas.CgCanvasLayer;
 import com.crystalgraphics.api.canvas.CgCanvasPresenter;
 import com.crystalgraphics.api.canvas.CgCanvasRecorder;
 import com.crystalgraphics.api.canvas.CgPaintChunk;
 import com.crystalgraphics.api.font.CgFont;
 import com.crystalgraphics.api.font.CgFontStyle;
+import com.crystalgraphics.api.material.CgBlendMode;
+import com.crystalgraphics.api.paint.brush.CgBrush;
+import com.crystalgraphics.api.paint.effect.CgFilter;
 import com.crystalgraphics.api.paint.effect.CgShadow;
 import com.crystalgraphics.api.paint.gradient.CgGradient;
 import com.crystalgraphics.api.paint.pattern.CgGrid;
@@ -19,6 +23,7 @@ import com.crystalgraphics.api.vector.CgStrokeJoin;
 import com.crystalgraphics.api.vector.CgStrokeCap;
 import com.crystalgraphics.api.vector.CgStroke;
 import com.crystalgraphics.api.vector.CgFillRule;
+import com.crystalgraphics.api.vector.svg.CgSvg;
 import com.crystalgraphics.gpu.resource.CgTexture2D;
 import com.crystalgraphics.harness.FrameInfo;
 import com.crystalgraphics.harness.InteractiveSceneLifecycle;
@@ -43,10 +48,12 @@ public final class CgUiCanvasScene implements InteractiveSceneLifecycle {
             "clip nest", "round clip", "rotated clip", "snap", "order", "many", "chunk", "frame", "image", "mask",
             "text", "text old", "text turned", "text chunk",
             "path fill", "path even-odd", "path gradient", "joins", "caps", "dashes", "trim", "hairline",
-            "path turned", "path large", "cached", "uncached", "path circle", "box circle", "shared A", "shared B"};
+            "path turned", "path large", "cached", "uncached", "path circle", "box circle", "shared A", "shared B",
+            "layer fade", "layer blur", "layer shadow", "layer matrix", "layer mask", "mask paint", "clip path",
+            "brush path", "nested", "glow", "svg shadow"};
 
     private static final float CELL = 150f, PAD = 20f, SIZE = 110f;
-    private static final int COLUMNS = 8;
+    private static final int COLUMNS = 12;
 
     private static final CgGradient LINEAR = CgGradient.linear(90).stop(0, 0xFF2050FF).stop(0.5f, 0xFFFFFFFF).stop(1, 0xFFFF4020);
     private static final CgGradient RADIAL = CgGradient.radial(0.5f, 0.5f, 0.5f, 0.5f).stop(0, 0xFFFFE070).stop(1, 0x00FF2060);
@@ -54,6 +61,7 @@ public final class CgUiCanvasScene implements InteractiveSceneLifecycle {
             .stop(0.66f, 0xFF0000FF).stop(1, 0xFFFF0000);
     private static final CgGradient TWO_POINT = CgGradient.between(0.1f, 0.1f, 0.9f, 0.9f).stop(0, 0xFF101010).stop(1, 0xFF40E0D0);
     private static final CgGradient REPEAT = CgGradient.linear(45).stop(0, 0xFF303030).stop(0.1f, 0xFFE0E0E0).repeat();
+    private static final CgSvg SHADOW_SVG = CgSvg.of("harness:svg/shadow.svg");
     private static final CgGrid GRID = CgGrid.lines(0xFF80FFA0).cell(16, 16).width(1, 1);
     private static final CgGrid CHECKER = CgGrid.checker(0xFFC0C0C0, 0xFF404040).cell(10, 10);
 
@@ -135,7 +143,7 @@ public final class CgUiCanvasScene implements InteractiveSceneLifecycle {
     }
 
     private static void draw(CgCanvas c) {
-        c.fill(0, 0, COLUMNS * CELL + PAD, 6 * CELL + PAD, 0xFF181A20);
+        c.fill(0, 0, COLUMNS * CELL + PAD, (STATIONS.length + COLUMNS - 1) / COLUMNS * CELL + PAD, 0xFF181A20);
         for (int i = 0; i < STATIONS.length; i++) {
             float x = PAD + (i % COLUMNS) * CELL, y = PAD + (i / COLUMNS) * CELL;
             c.save().translate(x, y);
@@ -271,6 +279,65 @@ public final class CgUiCanvasScene implements InteractiveSceneLifecycle {
                 c.restore();
             }
             case "path circle" -> c.fill(CIRCLE, 0xFFFFFFFF);
+            // UI8's layers: each against what the same drawing does without one
+            case "layer fade" -> {
+                // Faded as one picture: the overlap is not seen through
+                try (CgCanvasLayer l = c.layer(0, 0, SIZE, SIZE).opacity(0.5f)) {
+                    c.fill(0, 0, 70, 70, 0xFFFF4040);
+                    c.fill(40, 40, 70, 70, 0xFF4080FF);
+                }
+            }
+            case "layer blur" -> {
+                try (CgCanvasLayer l = c.layer(10, 10, SIZE - 20, SIZE - 20).filter(CgFilter.blur(4f))) {
+                    c.fill(STAR, 0xFFFFE070);
+                }
+            }
+            case "layer shadow" -> {
+                try (CgCanvasLayer l = c.layer(10, 10, SIZE - 20, SIZE - 20).filter(CgFilter.dropShadow(4, 6, 8, 0xC0000000))) {
+                    c.fill(STAR, 0xFFFFE070);
+                }
+            }
+            case "layer matrix" -> {
+                try (CgCanvasLayer l = c.layer(0, 0, SIZE, SIZE).filter(CgFilter.grayscale(1f).then(CgFilter.brightness(1.3f)))) {
+                    c.fill(0, 0, SIZE, SIZE, CONIC);
+                }
+            }
+            case "layer mask" -> {
+                try (CgCanvasLayer l = c.layer().mask(CIRCLE)) {
+                    c.fill(0, 0, SIZE, SIZE, CHECKER);
+                }
+            }
+            case "mask paint" -> {
+                try (CgCanvasLayer l = c.layer(0, 0, SIZE, SIZE).mask(CgGradient.linear(90).stop(0, 0xFFFFFFFF).stop(1, 0x00FFFFFF))) {
+                    c.image(logo, 0, 0, SIZE, SIZE);
+                }
+            }
+            case "clip path" -> {
+                c.save().clip(STAR);
+                c.fill(0, 0, SIZE, SIZE, LINEAR);
+                c.fill(0, SIZE / 2, SIZE, 4, 0xFFFFFFFF);
+                c.restore();
+            }
+            case "brush path" -> {
+                c.fill(BADGE, CgBrush.texture(logo));
+                c.stroke(RING, CgStroke.of(10f), GRID);
+            }
+            case "nested" -> {
+                try (CgCanvasLayer outer = c.layer(0, 0, SIZE, SIZE).opacity(0.6f)) {
+                    try (CgCanvasLayer inner = c.layer(0, 0, 70, 70).filter(CgFilter.blur(3f))) {
+                        c.fill(10, 10, 50, 50, 0xFF40FF80);
+                    }
+                    c.box(40, 40, 60, 60).fill(0xFFFF60C0).radius(10).draw();
+                }
+            }
+            case "glow" -> {
+                c.fill(STAR, 0xFF2060A0);
+                try (CgCanvasLayer l = c.layer(0, 0, SIZE, SIZE).blend(CgBlendMode.ADDITIVE).filter(CgFilter.blur(6f))) {
+                    c.fill(STAR, 0xFF40C0FF);
+                }
+            }
+            // A square with an feDropShadow under a circle without one: the shadow under the square alone
+            case "svg shadow" -> c.svg(SHADOW_SVG, 0, 0, SIZE, SIZE);
             case "box circle" -> c.box(0, 0, SIZE, SIZE).fill(0xFFFFFFFF).radius(SIZE / 2).draw();
             case "chunk", "frame", "text", "text old", "text turned", "text chunk", "shared A", "shared B" -> {
                 // drawn after the grid: see chunkStation, frameStation and textStations

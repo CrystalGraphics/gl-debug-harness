@@ -79,6 +79,7 @@ import com.crystalgraphics.harness.scene.test.CgVfxSortGroupScene;
 import com.crystalgraphics.harness.scene.test.CgSecondLayerTestScene;
 import com.crystalgraphics.harness.scene.test.CgBloomOcclusionTestScene;
 import com.crystalgraphics.harness.scene.test.CgCanvasGlassTestScene;
+import com.crystalgraphics.harness.scene.test.CgUiGlassTestScene;
 import com.crystalgraphics.harness.scene.test.CgLightsCastersScene;
 import com.crystalgraphics.harness.scene.test.CgLightsShadowsBenchScene;
 import com.crystalgraphics.harness.scene.test.CgLightsShadowScene;
@@ -614,6 +615,20 @@ public final class SceneRegistry {
                 .clearColor(0.05f, 0.05f, 0.07f, 1.0f)
                 .build(),
             () -> new CgCanvasGlassTestScene()
+        );
+
+        reg.register(
+            SceneDescriptor.builder("ui-glass").checksPixels()
+                .description("The UI canvas's glass against the old canvas's, every preset pixel for pixel; a pane in a layer as without it")
+                .lifecycleMode(SceneDescriptor.LifecycleMode.MANAGED)
+                .category(SceneDescriptor.Category.SCENE)
+                .needsFbo(true)
+                .needsDepthBuffer(false)
+                .defaultWidth(480)
+                .defaultHeight(320)
+                .clearColor(0.05f, 0.05f, 0.07f, 1.0f)
+                .build(),
+            () -> new CgUiGlassTestScene()
         );
 
         reg.register(
