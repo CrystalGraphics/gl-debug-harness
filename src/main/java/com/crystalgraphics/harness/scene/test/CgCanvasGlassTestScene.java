@@ -1,5 +1,7 @@
 package com.crystalgraphics.harness.scene.test;
 
+import com.crystalgraphics.api.material.engine.CgPlacement;
+import com.crystalgraphics.api.material.engine.CgEngineMaterials;
 import com.crystalgraphics.render.host.CgStageHost;
 import com.crystalgraphics.render.scene.CgScene;
 import com.crystalgraphics.camera.CgCamera;
@@ -17,7 +19,6 @@ import com.crystalgraphics.platform.rhi.CgRHI;
 import com.crystalgraphics.render.canvas.CgCanvas;
 import com.crystalgraphics.render.canvas.CgCanvasBackdrop;
 import com.crystalgraphics.render.canvas.CgCanvasGlass;
-import com.crystalgraphics.render.canvas.CgCanvasMaterials;
 import com.crystalgraphics.render.canvas.CgQuadBatch;
 import com.crystalgraphics.render.post.CgPost;
 import com.crystalgraphics.render.post.CgPostRenderer;
@@ -60,7 +61,7 @@ public class CgCanvasGlassTestScene implements HarnessSceneLifecycle {
 
     @Override
     public void init(HarnessContext ctx) {
-        pane = new CgCanvasGlass(CgCanvasMaterials.WORLD);
+        pane = new CgCanvasGlass(CgPlacement.WORLD);
         slab = CgMaterial.load("assets/harness/shader/bloom_wall.shader");
     }
 
@@ -125,7 +126,7 @@ public class CgCanvasGlassTestScene implements HarnessSceneLifecycle {
             CgCanvas canvas = frame.canvas();
             for (int i = 0; i < 24; i++) {
                 int argb = (i & 1) == 0 ? 0xFFE03020 : 0xFF2050E0;
-                canvas.quad(CgCanvasMaterials.WORLD.image()).at(-3f + i * 0.25f, -2f, -4f).size(0.25f, 4f).color(argb)
+                canvas.quad(CgEngineMaterials.IMAGE.world()).at(-3f + i * 0.25f, -2f, -4f).size(0.25f, 4f).color(argb)
                         .submit();
             }
             if (look == null) return;

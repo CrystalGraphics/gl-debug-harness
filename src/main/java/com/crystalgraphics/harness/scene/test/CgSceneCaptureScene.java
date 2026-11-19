@@ -1,5 +1,6 @@
 package com.crystalgraphics.harness.scene.test;
 
+import com.crystalgraphics.api.material.engine.CgEngineMaterials;
 import com.crystalgraphics.api.material.CgMaterial;
 import com.crystalgraphics.api.material.CgMaterialDefinition;
 import com.crystalgraphics.api.material.CgShadingModels;
@@ -19,7 +20,6 @@ import com.crystalgraphics.harness.util.HarnessTarget;
 import com.crystalgraphics.platform.PlatformServiceHarness;
 import com.crystalgraphics.platform.rhi.CgRHI;
 import com.crystalgraphics.platform.rhi.format.CgFormat;
-import com.crystalgraphics.render.canvas.CgCanvasMaterials;
 import com.crystalgraphics.render.host.CgStageHost;
 import com.crystalgraphics.render.precache.CgPipelinePrecache;
 import com.crystalgraphics.render.scene.CgScene;
@@ -97,7 +97,7 @@ public class CgSceneCaptureScene implements InteractiveSceneLifecycle {
         yellow = CgTextures.of("harness:capture_yellow", CgTextureDesc.of(1, 1, CgFormat.RGBA8_UNORM));
         yellow.write(0, 0, 0, 1, 1, CgFormat.RGBA8_UNORM, ByteBuffer.allocateDirect(4).order(ByteOrder.nativeOrder())
                 .put((byte) 255).put((byte) 255).put((byte) 0).put((byte) 255).flip());
-        yellowUi = CgMaterial.of(CgMaterialDefinition.of("harness:capture_yellow_ui", CgCanvasMaterials.IMAGE_SHADER)
+        yellowUi = CgMaterial.of(CgMaterialDefinition.of("harness:capture_yellow_ui", CgEngineMaterials.IMAGE.shader())
                 .texture("_MainTex", yellow).build());
         main = HarnessTarget.create(W, H, true);
     }
