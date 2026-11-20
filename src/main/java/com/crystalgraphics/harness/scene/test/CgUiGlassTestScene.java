@@ -5,6 +5,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import javax.annotation.Nullable;
 import javax.imageio.ImageIO;
@@ -12,6 +13,7 @@ import javax.imageio.ImageIO;
 import com.crystalgraphics.api.canvas.CgCanvas;
 import com.crystalgraphics.api.canvas.CgCanvasLayer;
 import com.crystalgraphics.api.paint.effect.CgBackdropFilter;
+import com.crystalgraphics.api.paint.effect.CgFilter;
 import com.crystalgraphics.api.paint.gradient.CgGradient;
 import com.crystalgraphics.gpu.resource.CgFrameRing;
 import com.crystalgraphics.gpu.resource.CgTexture2D;
@@ -54,7 +56,10 @@ public class CgUiGlassTestScene implements HarnessSceneLifecycle {
 
     private static final CgGradient SKY = CgGradient.linear(135).stop(0, 0xFF2040A0).stop(0.5f, 0xFFE06040).stop(1, 0xFF40C080);
 
-    private enum Draw { NEW, NEW_IN_LAYER, RED_UNDER, RED_UNDER_IN_LAYER, VIEW }
+    private enum Draw { NEW, NEW_IN_LAYER, RED_UNDER, RED_UNDER_IN_LAYER, VIEW, CHAIN_PANE, CHAIN_LAYER }
+
+    /** CSS's {@code backdrop-filter: grayscale(1) contrast(1.2) blur(8px)}, and the same chain as a layer's filter. */
+    private static final CgFilter CSS_CHAIN = CgFilter.grayscale(1f).then(CgFilter.contrast(1.2f)).then(CgFilter.blur(8f));
 
     private static final Matrix4f PROJECTION = CgCamera.perspectiveMatrix(new Matrix4f(), 60f, PW / PH, 0.05f, 100f);
     private final CgScene labScene = new CgScene();
@@ -81,6 +86,12 @@ public class CgUiGlassTestScene implements HarnessSceneLifecycle {
         draw(ctx, Draw.RED_UNDER, 2, "red_frosted.png");
         draw(ctx, Draw.RED_UNDER_IN_LAYER, 2, "red_frosted_layer.png");
         compare(ctx, "red_frosted.png", "red_frosted_layer.png", "a pane over its layer's drawing", 1, failures);
+        draw(ctx, Draw.CHAIN_PANE, 0, "chain_pane.png");
+        draw(ctx, Draw.CHAIN_LAYER, 0, "chain_layer.png");
+        // The pane blurs on the backdrop's half-resolution ladder, the layer by an exact Gaussian: over hard stripes they
+        // part by a few levels. A wrong sigma or step order parts them by tens.
+        compareInside(ctx, "chain_pane.png", "chain_layer.png", "a CSS chain as a pane and as a layer's filter", 24, 20,
+                3f, failures);
         draw(ctx, Draw.VIEW, 0, "view.png");
         // A managed scene renders once, so no device frame ends by itself: the photograph lands when one does
         for (int f = 0; f < 10 && photo == null; f++) {
@@ -113,6 +124,15 @@ public class CgUiGlassTestScene implements HarnessSceneLifecycle {
                     c.view(lab, X, Y, PW, PH);
                     c.box(X, Y, PW, PH).border(2, 0xFFFFFFFF).draw();
                     c.photograph(W, (w, h, rgb) -> photo = rgb);
+                }
+                case CHAIN_PANE -> c.box(X, Y, PW, PH).backdropFilter(CgBackdropFilter.of(CSS_CHAIN)).draw();
+                case CHAIN_LAYER -> {
+                    // What is behind the pane, drawn again through the chain inside the pane's rect
+                    try (CgCanvasLayer l = c.layer(X, Y, PW, PH).filter(CSS_CHAIN)) {
+                        c.fill(0, 0, W, H, SKY);
+                        for (int k = 0; k < 12; k++) c.fill(20 + k * 38, 0, 12, H, (k & 1) == 0 ? 0xFFFFFFFF : 0xFF101010);
+                        c.image(logo, 150, 90, 140, 140);
+                    }
                 }
                 case NEW_IN_LAYER, RED_UNDER_IN_LAYER -> {
                     try (CgCanvasLayer l = c.layer()) {
@@ -157,6 +177,38 @@ public class CgUiGlassTestScene implements HarnessSceneLifecycle {
         }
         System.out.println("[ui-glass] the photograph: " + differ + " pixels differ from the capture");
         if (differ > 0) failures.add("the photograph differs from the capture at " + differ + " pixels");
+    }
+
+    /**
+     * Fails {@code what} when, inside the pane's rect inset by {@code inset} pixels, a channel of the two captures
+     * differs by more than {@code tolerance} levels or by more than {@code meanTolerance} on average.
+     */
+    private static void compareInside(HarnessContext ctx, String a, String b, String what, int inset, int tolerance,
+                                      float meanTolerance, List<String> failures) {
+        BufferedImage ia = read(ctx, a), ib = read(ctx, b);
+        if (ia == null || ib == null) {
+            failures.add(what + ": a capture could not be read");
+            return;
+        }
+        int differ = 0, worst = 0;
+        long sum = 0, n = 0;
+        for (int y = (int) Y + inset; y < (int) (Y + PH) - inset; y++) {
+            for (int x = (int) X + inset; x < (int) (X + PW) - inset; x++) {
+                int pa = ia.getRGB(x, y), pb = ib.getRGB(x, y), d = 0;
+                for (int shift = 0; shift <= 16; shift += 8) d = Math.max(d, Math.abs((pa >> shift & 0xFF) - (pb >> shift & 0xFF)));
+                if (d > 0) differ++;
+                worst = Math.max(worst, d);
+                sum += d;
+                n++;
+            }
+        }
+        System.out.println("[ui-glass] " + what + ": " + differ + " of " + n + " pixels differ, by at most " + worst
+                + ", mean " + String.format(Locale.ROOT, "%.2f", sum / (double) n));
+        double mean = sum / (double) n;
+        if (worst > tolerance || mean > meanTolerance) {
+            failures.add(what + " differs inside at " + differ + " pixels, by up to " + worst + ", mean "
+                    + String.format(Locale.ROOT, "%.2f", mean));
+        }
     }
 
     /** Fails {@code what} when any channel of the two captures differs by more than {@code tolerance} levels. */
