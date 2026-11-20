@@ -1,14 +1,17 @@
 package com.crystalgraphics.harness.scene.test;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import org.joml.Quaternionf;
 
+import com.crystalgraphics.api.font.CgFont;
+import com.crystalgraphics.api.font.CgFontStyle;
 import com.crystalgraphics.api.material.CgBlendMode;
 import com.crystalgraphics.api.material.CgMaterial;
 import com.crystalgraphics.api.material.CgShadingModels;
 import com.crystalgraphics.api.material.CgSurfaceMaterial;
+import com.crystalgraphics.api.paint.CgColor;
+import java.util.ArrayList;
 import com.crystalgraphics.api.paint.brush.CgBrush;
 import com.crystalgraphics.api.paint.effect.CgBackdropFilter;
 import com.crystalgraphics.api.paint.gradient.CgGradient;
@@ -17,19 +20,15 @@ import com.crystalgraphics.harness.FrameInfo;
 import com.crystalgraphics.harness.InteractiveSceneLifecycle;
 import com.crystalgraphics.harness.camera.Camera3D;
 import com.crystalgraphics.harness.config.HarnessContext;
-import com.crystalgraphics.api.font.CgFont;
-import com.crystalgraphics.api.font.CgFontStyle;
+import com.crystalgraphics.harness.util.HarnessFontUtil;
 import com.crystalgraphics.render.debug.CgDebugDraw;
 import com.crystalgraphics.render.scene.CgScene;
 import com.crystalgraphics.render.scene.component.CgPrimitiveComponent;
 import com.crystalgraphics.render.scene.component.CgQuadComponent;
-import com.crystalgraphics.harness.util.HarnessFontUtil;
 import com.crystalgraphics.text.style.CgTextLayer;
 import com.crystalgraphics.text.style.CgTextStyle;
-import com.crystalgraphics.widget.CgLinearColour;
 import com.crystalgraphics.widget.CgUserWidget;
 import com.crystalgraphics.widget.CgWidget;
-import com.crystalgraphics.widget.CgWidgetBrush;
 import com.crystalgraphics.widget.CgWidgetSlot;
 import com.crystalgraphics.widget.CgWidgetTree;
 
@@ -93,14 +92,14 @@ public final class CgUiWorldTestScene implements InteractiveSceneLifecycle {
         board = CgWidgetTree.of(CgWidget.canvas("Root")
                 .child(CgWidget.border("Panel")
                         .slot(CgWidgetSlot.builder().anchors(0f, 0f).offsets(0f, 0f, 400f, 120f).build())
-                        .brush(CgWidgetBrush.WHITE).brushColour(CgLinearColour.argb(0xFF203048))
+                        .brush(CgBrush.WHITE).brushColour(CgColor.argb(0xFF203048))
                         .child(CgWidget.horizontalBox("Row")
                                 .slot(CgWidgetSlot.builder().padding(12f, 12f, 12f, 12f).build())
-                                .child(CgWidget.image("Icon").brush(CgWidgetBrush.svg("harness:svg/badge.svg", 96f, 96f)))
+                                .child(CgWidget.image("Icon").brush(CgBrush.svg("harness:svg/badge.svg").size(96f, 96f)))
                                 .child(CgWidget.text("Count").style(label).text("Count 0"))))
                 .child(CgWidget.image("Banner")
                         .slot(CgWidgetSlot.builder().anchors(0f, 0f).offsets(90f, 150f, 220f, 60f).build())
-                        .brush(CgWidgetBrush.WHITE.tint(CgLinearColour.argb(0xFFE08030))).pivot(0.5f, 0.5f))
+                        .brush(CgBrush.WHITE.tint(CgColor.argb(0xFFE08030))).pivot(0.5f, 0.5f))
                 .build()).newInstance();
         banner = board.tree().index("Banner");
         boardQuad = scene.quad(2f, 1.05f, null).widget(board, 400f, 210f).at(5.2, 1.6, -3)

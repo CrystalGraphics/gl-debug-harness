@@ -4,6 +4,8 @@ import java.util.Map;
 
 
 import com.crystalgraphics.api.canvas.CgCanvas;
+import com.crystalgraphics.api.paint.CgColor;
+import com.crystalgraphics.api.paint.brush.CgBrush;
 import com.crystalgraphics.asset.codec.CgAssetYaml;
 import com.crystalgraphics.asset.kind.CgSequenceKinds;
 import com.crystalgraphics.asset.tree.CgAssetData;
@@ -17,10 +19,8 @@ import com.crystalgraphics.sequence.CgSequencer;
 import com.crystalgraphics.sequence.definition.CgSequenceDefinition;
 import com.crystalgraphics.text.style.CgTextLayer;
 import com.crystalgraphics.text.style.CgTextStyle;
-import com.crystalgraphics.widget.CgLinearColour;
 import com.crystalgraphics.widget.CgUserWidget;
 import com.crystalgraphics.widget.CgWidget;
-import com.crystalgraphics.widget.CgWidgetBrush;
 import com.crystalgraphics.widget.CgWidgetSlot;
 import com.crystalgraphics.widget.CgWidgetTree;
 
@@ -80,18 +80,18 @@ public class CgUiWidgetsTestScene implements InteractiveSceneLifecycle {
         CgWidgetTree tree = CgWidgetTree.of(CgWidget.canvas("Root")
                 .child(CgWidget.border("Panel")
                         .slot(CgWidgetSlot.builder().anchors(0f, 0f).offsets(20f, 20f, 380f, 140f).build())
-                        .brush(CgWidgetBrush.WHITE).brushColour(CgLinearColour.argb(0xFF203048))
+                        .brush(CgBrush.WHITE).brushColour(CgColor.argb(0xFF203048))
                         .child(CgWidget.horizontalBox("Row")
                                 .slot(CgWidgetSlot.builder().padding(10f, 10f, 10f, 10f).build())
                                 .child(CgWidget.image("Logo")
-                                        .brush(CgWidgetBrush.texture("crystalgraphics:textures/gui/logo.png", 96f, 96f)))
+                                        .brush(CgBrush.texture("crystalgraphics:textures/gui/logo.png").size(96f, 96f)))
                                 .child(CgWidget.scaleBox("Small", 0.5f)
                                         .child(CgWidget.image("Logo2")
-                                                .brush(CgWidgetBrush.texture("crystalgraphics:textures/gui/logo.png", 96f, 96f))))
+                                                .brush(CgBrush.texture("crystalgraphics:textures/gui/logo.png").size(96f, 96f))))
                                 .child(CgWidget.text("Label").style(LABEL).text("Widgets, Ag"))))
                 .child(CgWidget.image("Banner")
                         .slot(CgWidgetSlot.builder().anchors(0f, 0f).offsets(40f, 180f, 220f, 60f).build())
-                        .brush(CgWidgetBrush.WHITE.tint(CgLinearColour.argb(0xFFE08030))).pivot(0.5f, 0.5f))
+                        .brush(CgBrush.WHITE.tint(CgColor.argb(0xFFE08030))).pivot(0.5f, 0.5f))
                 .child(CgWidget.retainerBox("Blurred")
                         .slot(CgWidgetSlot.builder().anchors(0f, 0f).offsets(290f, 180f, 160f, 80f).build())
                         .blur(2f)
@@ -111,15 +111,15 @@ public class CgUiWidgetsTestScene implements InteractiveSceneLifecycle {
         live = CgWidgetTree.of(CgWidget.canvas("Root")
                 .child(CgWidget.border("Panel")
                         .slot(CgWidgetSlot.builder().anchors(0f, 0f).offsets(20f, 20f, 380f, 140f).build())
-                        .brush(CgWidgetBrush.WHITE).brushColour(CgLinearColour.argb(0xFF203048))
+                        .brush(CgBrush.WHITE).brushColour(CgColor.argb(0xFF203048))
                         .child(CgWidget.horizontalBox("LiveRow")
                                 .slot(CgWidgetSlot.builder().padding(10f, 10f, 10f, 10f).build())
                                 .child(CgWidget.image("Icon")
-                                        .brush(CgWidgetBrush.svg("harness:svg/badge.svg", 64f, 64f)))
+                                        .brush(CgBrush.svg("harness:svg/badge.svg").size(64f, 64f)))
                                 .child(CgWidget.text("Label").style(LABEL).text("Replayed"))))
                 .child(CgWidget.image("Banner")
                         .slot(CgWidgetSlot.builder().anchors(0f, 0f).offsets(40f, 180f, 220f, 60f).build())
-                        .brush(CgWidgetBrush.WHITE.tint(CgLinearColour.argb(0xFFE08030))).pivot(0.5f, 0.5f))
+                        .brush(CgBrush.WHITE.tint(CgColor.argb(0xFFE08030))).pivot(0.5f, 0.5f))
                 .build()).newInstance().allot(PANEL, 260f);
         liveWorld = new CgWorld();
         liveSequencer = liveWorld.add(new CgSequencer());
