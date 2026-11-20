@@ -81,6 +81,8 @@ import com.crystalgraphics.harness.scene.test.CgBloomOcclusionTestScene;
 import com.crystalgraphics.harness.scene.test.CgCanvasGlassTestScene;
 import com.crystalgraphics.harness.scene.test.CgUiGlassTestScene;
 import com.crystalgraphics.harness.scene.test.CgUiKeptTestScene;
+import com.crystalgraphics.harness.scene.test.CgUiLoadingTestScene;
+import com.crystalgraphics.harness.scene.test.CgUiWidgetsTestScene;
 import com.crystalgraphics.harness.scene.test.CgLightsCastersScene;
 import com.crystalgraphics.harness.scene.test.CgLightsShadowsBenchScene;
 import com.crystalgraphics.harness.scene.test.CgLightsShadowScene;
@@ -644,6 +646,30 @@ public final class SceneRegistry {
                 .clearColor(0.05f, 0.05f, 0.07f, 1.0f)
                 .build(),
             () -> new CgUiKeptTestScene()
+        );
+
+        reg.register(
+            SceneDescriptor.builder("ui-widgets")
+                .description("A widget tree of every kind with a banner turned and faded by a sequence, at three times side by side")
+                .lifecycleMode(SceneDescriptor.LifecycleMode.INTERACTIVE)
+                .category(SceneDescriptor.Category.SCENE)
+                .needsFbo(false)
+                .needsDepthBuffer(false)
+                .clearColor(0.05f, 0.05f, 0.07f, 1.0f)
+                .build(),
+            () -> new CgUiWidgetsTestScene()
+        );
+
+        reg.register(
+            SceneDescriptor.builder("ui-loading")
+                .description("The engine's loading view held three fifths loaded, drawn by the canvas outside any stage")
+                .lifecycleMode(SceneDescriptor.LifecycleMode.INTERACTIVE)
+                .category(SceneDescriptor.Category.SCENE)
+                .needsFbo(false)
+                .needsDepthBuffer(false)
+                .clearColor(0.05f, 0.05f, 0.07f, 1.0f)
+                .build(),
+            () -> new CgUiLoadingTestScene()
         );
 
         reg.register(
