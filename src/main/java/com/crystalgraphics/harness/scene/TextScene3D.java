@@ -19,7 +19,7 @@ import com.crystalgraphics.harness.config.HarnessContext;
 import com.crystalgraphics.harness.config.TextSceneConfig;
 import com.crystalgraphics.harness.scene.test.HarnessWorld;
 import com.crystalgraphics.render.scene.CgScene;
-import com.crystalgraphics.render.scene.component.CgLabelComponent;
+import com.crystalgraphics.render.scene.component.CgTextComponent;
 import com.crystalgraphics.harness.tool.AtlasDumper;
 import com.crystalgraphics.harness.util.HarnessFontUtil;
 import lombok.Getter;
@@ -156,13 +156,13 @@ public class TextScene3D implements InteractiveSceneLifecycle, CgSystemInput.Key
         // kanji centred across x, the two printable sets 2112 px below it
         float left = -kanjiWorldLayout.totalWidth() * WORLD_SCALE * 0.5f, below = 10f - 2112f * WORLD_SCALE;
         CgScene scene = CgScene.client();
-        texts[0] = scene.label("").font(kanjiFont).turned().anchor(0f, 1f).at(left, 10f, -0.2f).spawn();
+        texts[0] = scene.text("").font(kanjiFont).turned(true).anchor(0f, 1f).at(left, 10f, -0.2f).spawn();
         texts[0].draw().layout(kanjiWorldLayout);
-        texts[1] = scene.label(ARIAL_PRINTABLE_CHARS).font(labelFont).turned().anchor(0f, 1f).at(left, below, -0.2f)
+        texts[1] = scene.text(ARIAL_PRINTABLE_CHARS).font(labelFont).turned(true).anchor(0f, 1f).at(left, below, -0.2f)
                 .spawn();
-        texts[2] = scene.label(ARIAL_PRINTABLE_CHARS).font(minecraftFont).turned().anchor(0f, 1f)
+        texts[2] = scene.text(ARIAL_PRINTABLE_CHARS).font(minecraftFont).turned(true).anchor(0f, 1f)
                 .at(left, below, -0.2f).spawn();
-        for (CgLabelComponent text : texts) {
+        for (CgTextComponent text : texts) {
             if (text != texts[0]) text.draw().constraints(500, 0);
             withShadow(text.draw());
             text.height(text.draw().basePx() * WORLD_SCALE);
@@ -178,7 +178,7 @@ public class TextScene3D implements InteractiveSceneLifecycle, CgSystemInput.Key
     CgFont labelFont;
     CgFont minecraftFont;
     /** The kanji, then the printable set in Arial and in the Minecraft face. */
-    private final CgLabelComponent[] texts = new CgLabelComponent[3];
+    private final CgTextComponent[] texts = new CgTextComponent[3];
 
     /**
      * The full printable-Arial string, built once.
@@ -259,7 +259,7 @@ public class TextScene3D implements InteractiveSceneLifecycle, CgSystemInput.Key
     }
 
     public void dispose() {
-        for (CgLabelComponent text : texts) if (text != null) text.remove();
+        for (CgTextComponent text : texts) if (text != null) text.remove();
     }
 
     public boolean shouldShutdownOnComplete() {return shutdownOnComplete;}
@@ -305,7 +305,7 @@ public class TextScene3D implements InteractiveSceneLifecycle, CgSystemInput.Key
         if (event.pressed() && !event.repeat() && event.key() == CgKeyCodes.KEY_G) {
             shadowMode = (shadowMode + 1) % SHADOW_MODES.length;
             LOGGER.info("[Harness] world text shadow: " + SHADOW_MODES[shadowMode]);
-            for (CgLabelComponent text : texts) withShadow(text.draw());
+            for (CgTextComponent text : texts) withShadow(text.draw());
         }
         // Braced deliberately: without them only dumpAtlases() was guarded, and
         // dumpMsdfGenerationProfile() ran on *every* keyboard event including key-up and repeats.

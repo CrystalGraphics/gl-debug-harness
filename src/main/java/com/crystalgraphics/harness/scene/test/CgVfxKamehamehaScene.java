@@ -130,7 +130,7 @@ public final class CgVfxKamehamehaScene implements InteractiveSceneLifecycle, Cg
         vfx.update(CgVfxDemoControls.get().time(frame.getElapsedTime()));
         vfx.submit();
         for (int i = 0; i < STATIONS.size(); i++) {
-            scene.labelOnce(STATIONS.get(i).title()).at(0.0, LABEL, z(i)).height(0.4f).font(font).style(LABEL_STYLE).submit();
+            scene.textOnce(STATIONS.get(i).title()).at(0.0, LABEL, z(i)).height(0.4f).font(font).style(LABEL_STYLE).submit();
         }
         stage.submitStage(scene, 0.0, 0.0, 0.0, camera.getPosX(), camera.getPosY(), camera.getPosZ());
         HarnessWorld.fire(ctx, camera.getViewMatrix(), ctx.getProjection());
