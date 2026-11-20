@@ -170,7 +170,7 @@ public abstract class UiDocumentScene implements InteractiveSceneLifecycle, CgSy
         viewport = CgUiViewport.open(document, threading(), getClass().getSimpleName());
         content = content();
         context = ctx;
-        screen = CgRenderStage.SCREEN.register(CgRenderStage.VIEWPORT_WIDGETS, stage -> {
+        screen = CgRenderStage.SCREEN.register(CgRenderStage.SCREEN_WIDGETS, stage -> {
             if (viewport == null || lastFrame == null) return;
             viewport.frame(stage, content);
             afterFrame(context, lastFrame);
