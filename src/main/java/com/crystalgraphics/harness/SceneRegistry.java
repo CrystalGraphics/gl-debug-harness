@@ -82,6 +82,7 @@ import com.crystalgraphics.harness.scene.test.CgCanvasGlassTestScene;
 import com.crystalgraphics.harness.scene.test.CgUiGlassTestScene;
 import com.crystalgraphics.harness.scene.test.CgUiKeptTestScene;
 import com.crystalgraphics.harness.scene.test.CgUiLoadingTestScene;
+import com.crystalgraphics.harness.scene.test.CgUiWorldTestScene;
 import com.crystalgraphics.harness.scene.test.CgUiWidgetsTestScene;
 import com.crystalgraphics.harness.scene.test.CgLightsCastersScene;
 import com.crystalgraphics.harness.scene.test.CgLightsShadowsBenchScene;
@@ -670,6 +671,18 @@ public final class SceneRegistry {
                 .clearColor(0.05f, 0.05f, 0.07f, 1.0f)
                 .build(),
             () -> new CgUiLoadingTestScene()
+        );
+
+        reg.register(
+            SceneDescriptor.builder("ui-world")
+                .description("The UI renderer's world side, a station per feature: quads turned and facing")
+                .lifecycleMode(SceneDescriptor.LifecycleMode.INTERACTIVE)
+                .category(SceneDescriptor.Category.SCENE)
+                .needsFbo(false)
+                .needsDepthBuffer(true)
+                .clearColor(0.05f, 0.05f, 0.07f, 1.0f)
+                .build(),
+            () -> new CgUiWorldTestScene()
         );
 
         reg.register(
