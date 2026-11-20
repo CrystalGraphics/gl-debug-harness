@@ -102,7 +102,7 @@ public class CgUiKeptTestScene implements HarnessSceneLifecycle {
         target.clear(0.05f, 0.05f, 0.07f, 1f);
         walked = false;
         CgRenderStage.Registration drawing = CgRenderStage.HUD.register(100, frame -> {
-            CgCanvas c = CgCanvas.on(frame);
+            CgCanvas c = frame.canvas();
             c.fill(0, 0, W, H, 0xFF181A20);
             if (!walk) return;
             try (CgKeptLayer.Walk w = c.kept(window, X + dx, Y, PW, PH, revision)) {

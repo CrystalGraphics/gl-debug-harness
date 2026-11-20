@@ -4,7 +4,6 @@ import com.crystalgraphics.gpu.CgDeferral;
 import com.crystalgraphics.msdfgen.FreeTypeMSDFIntegration;
 import com.crystalgraphics.msdfgen.MSDFException;
 import com.crystalgraphics.msdfgen.MSDFShape;
-import com.crystalgraphics.api.PoseStack;
 import com.crystalgraphics.api.font.CgFont;
 import com.crystalgraphics.api.font.CgFontStyle;
 import com.crystalgraphics.api.font.CgGlyphKey;
@@ -12,8 +11,7 @@ import com.crystalgraphics.text.cache.CgFontRegistry;
 import com.crystalgraphics.text.atlas.CgGlyphAtlas;
 import com.crystalgraphics.text.atlas.CgGlyphAtlasPage;
 import com.crystalgraphics.text.msdf.CgMsdfGenerator;
-import com.crystalgraphics.harness.util.HarnessCanvas;
-import com.crystalgraphics.render.canvas.CgCanvas;
+import com.crystalgraphics.api.canvas.CgCanvas;
 import com.crystalgraphics.text.msdf.CgMsdfAtlasConfig;
 import com.crystalgraphics.text.msdf.CgMsdfGlyphLayout;
 import com.crystalgraphics.harness.FrameInfo;
@@ -126,8 +124,6 @@ public class AtlasDumpScene implements HarnessSceneLifecycle {
         target.bind();
         target.clear(0.15f, 0.15f, 0.2f, 1.0f);
 
-        canvas.camera(HarnessCanvas.screen(fboWidth, fboHeight));
-        PoseStack poseStack = new PoseStack();
         long frame = 1;
 
         boolean wantBitmap = atlasType == AtlasDumpConfig.AtlasType.BITMAP
@@ -142,13 +138,13 @@ public class AtlasDumpScene implements HarnessSceneLifecycle {
                 // Deterministic prewarm: render enough frames so every unique glyph
                 // is rasterized and allocated before the dump capture. This produces
                 // denser packing because all glyphs are present simultaneously.
-                frame = prewarmAllGlyphs(registry, canvas, bitmapLayout, bitmapFont,
-                        text, 20.0f, 40.0f, frame, poseStack);
+                frame = prewarmAllGlyphs(registry, canvas, fboWidth, fboHeight, bitmapLayout, bitmapFont,
+                        text, 20.0f, 40.0f, frame);
                 LOGGER.info("[Harness] Bitmap prewarm complete at frame " + frame);
             } else {
-                canvas.text().layout(bitmapLayout).font(bitmapFont).at(20.0f, 40.0f)
-                        .color(0xFFFFFF).pose(poseStack.last().pose()).submit();
-                canvas.flush();
+                canvas.beginNow(fboWidth, fboHeight);
+                canvas.textDraw().layout(bitmapLayout).font(bitmapFont).at(20.0f, 40.0f).color(0xFFFFFF).submit();
+                canvas.end();
                 LOGGER.info("[Harness] Bitmap pass: drew at " + bitmapPxSize + "px");
             }
         }
@@ -173,9 +169,9 @@ public class AtlasDumpScene implements HarnessSceneLifecycle {
                 int framesNeeded = (text.length() / 4) + 5;
                 for (long f = 1; f <= framesNeeded; f++) {
                     registry.tickFrame(frame + f);
-                    canvas.text().layout(msdfLayout).font(msdfFont).at(20.0f, 80.0f)
-                            .color(0xFFFFFF).pose(poseStack.last().pose()).submit();
-                    canvas.flush();
+                    canvas.beginNow(fboWidth, fboHeight);
+                    canvas.textDraw().layout(msdfLayout).font(msdfFont).at(20.0f, 80.0f).color(0xFFFFFF).submit();
+                    canvas.end();
                 }
                 frame += framesNeeded;
                 LOGGER.info("[Harness] MSDF pass: drew " + framesNeeded
@@ -240,12 +236,12 @@ public class AtlasDumpScene implements HarnessSceneLifecycle {
      */
     private long prewarmAllGlyphs(CgFontRegistry registry,
                                    CgCanvas canvas,
+                                   int width, int height,
                                    CgTextLayout layout,
                                    CgFont font,
                                    String text,
                                    float x, float y,
-                                   long startFrame,
-                                   PoseStack poseStack) {
+                                   long startFrame) {
         // Upper bound: each unique char needs at most 1 frame per MAX_PER_FRAME slot.
         // Add generous headroom for multi-pass convergence and edge cases.
         int uniqueChars = countUniqueChars(text);
@@ -258,8 +254,9 @@ public class AtlasDumpScene implements HarnessSceneLifecycle {
         for (int i = 0; i < maxFrames; i++) {
             frame++;
             registry.tickFrame(frame);
-            canvas.text().layout(layout).font(font).at(x, y).color(0xFFFFFF).pose(poseStack.last().pose()).submit();
-            canvas.flush();
+            canvas.beginNow(width, height);
+            canvas.textDraw().layout(layout).font(font).at(x, y).color(0xFFFFFF).submit();
+            canvas.end();
 
             int currentSlots = countTotalAtlasSlots(registry, font);
             if (currentSlots == prevTotalSlots) {

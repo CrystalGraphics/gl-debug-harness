@@ -1,19 +1,16 @@
 package com.crystalgraphics.harness.scene;
 
-import com.crystalgraphics.camera.CgCamera;
-import com.crystalgraphics.api.PoseStack;
 import com.crystalgraphics.api.font.CgFont;
 import com.crystalgraphics.api.font.CgFontStyle;
 import com.crystalgraphics.text.cache.CgFontRegistry;
 import com.crystalgraphics.text.atlas.CgGlyphAtlas;
 import com.crystalgraphics.text.atlas.CgGlyphAtlasPage;
-import com.crystalgraphics.render.canvas.CgCanvas;
+import com.crystalgraphics.api.canvas.CgCanvas;
 import com.crystalgraphics.text.msdf.CgMsdfAtlasConfig;
 import com.crystalgraphics.harness.FrameInfo;
 import com.crystalgraphics.harness.HarnessSceneLifecycle;
 import com.crystalgraphics.harness.config.HarnessContext;
 import com.crystalgraphics.harness.config.TextSceneConfig;
-import com.crystalgraphics.harness.util.HarnessCanvas;
 import com.crystalgraphics.harness.util.HarnessFontUtil;
 import com.crystalgraphics.harness.util.HarnessOutputDir;
 import com.crystalgraphics.harness.capture.HarnessCapture;
@@ -124,26 +121,24 @@ public class TextScene2D implements HarnessSceneLifecycle {
         target.bind();
         target.clear(0.15f, 0.15f, 0.2f, 1.0f);
 
-        CgCamera screen = HarnessCanvas.screen(fboWidth, fboHeight);
         // A canvas a band: a batch's raster history is per font, and each band picks its size afresh.
-        CgCanvas topCanvas = new CgCanvas().camera(screen);
+        CgCanvas topCanvas = new CgCanvas();
         CgCanvas[] bandCanvases = new CgCanvas[scales.size()];
-        for (int i = 0; i < bandCanvases.length; i++) bandCanvases[i] = new CgCanvas().camera(screen);
+        for (int i = 0; i < bandCanvases.length; i++) bandCanvases[i] = new CgCanvas();
         long frame = 1;
 
         if (config.isMtsdf()) {
-            frame = prewarmDistanceFieldGlyphs(topCanvas, bandCanvases, registry, target,
+            frame = prewarmDistanceFieldGlyphs(topCanvas, bandCanvases, registry, target, fboWidth, fboHeight,
                     font,
                     topLabelLayout, 20.0f, 20.0f, TOP_LABEL_COLOR,
                     labels, layouts, bandYOffsets, scales,
                     frame);
         }
 
-        // The top label: identity pose, at (20, 20)
-        PoseStack topLabelPose = new PoseStack();
-        topCanvas.text().layout(topLabelLayout).font(font).at(20.0f, 20.0f)
-                .color(TOP_LABEL_COLOR).pose(topLabelPose.last().pose()).submit();
-        topCanvas.flush();
+        // The top label, untransformed, at (20, 20)
+        topCanvas.beginNow(fboWidth, fboHeight);
+        topCanvas.textDraw().layout(topLabelLayout).font(font).at(20.0f, 20.0f).color(TOP_LABEL_COLOR).submit();
+        topCanvas.end();
         frame++;
 
         for (int bandIdx = 0; bandIdx < scales.size(); bandIdx++) {
@@ -154,22 +149,11 @@ public class TextScene2D implements HarnessSceneLifecycle {
                 logGlyphDiagnostics(layout, labels[bandIdx]);
             }
 
-            PoseStack poseStack = new PoseStack();
             float xDraw = 20.0f;
             float yDraw = config.isMultiScaleMode()
                     ? bandYOffsets[bandIdx] + 10.0f
                     : 40.0f;
-
-            if (scale != 1.0f) {
-                poseStack.last().pose().scale(scale, scale, 1.0f);
-                // Compensate draw coords: pose scale multiplies them, so divide
-                // to keep the final screen position stable across scales
-                xDraw /= scale;
-                yDraw /= scale;
-            }
-
-            bandCanvases[bandIdx].text().layout(layout).font(font).at(xDraw, yDraw).color(0xFFFFFF).pose(poseStack.last().pose()).submit();
-            bandCanvases[bandIdx].flush();
+            band(bandCanvases[bandIdx], fboWidth, fboHeight, layout, font, xDraw, yDraw, scale);
             frame++;
         }
 
@@ -199,10 +183,23 @@ public class TextScene2D implements HarnessSceneLifecycle {
         LOGGER.info("[Harness] Text scene complete.");
     }
 
+    /** One band's label at ({@code x}, {@code y}), its glyphs scaled by {@code scale} about the canvas's origin. */
+    private static void band(CgCanvas canvas, int width, int height, CgTextLayout layout, CgFont font, float x, float y,
+                             float scale) {
+        canvas.beginNow(width, height);
+        // The scale multiplies the position too: divided out, so the band sits where it would unscaled
+        canvas.save().scale(scale, scale);
+        canvas.textDraw().layout(layout).font(font).at(x / scale, y / scale).color(0xFFFFFF).submit();
+        canvas.restore();
+        canvas.end();
+    }
+
     private long prewarmDistanceFieldGlyphs(CgCanvas topCanvas,
                                             CgCanvas[] bandCanvases,
                                             CgFontRegistry registry,
                                             HarnessTarget target,
+                                            int width,
+                                            int height,
                                             CgFont font,
                                             CgTextLayout topLabelLayout,
                                             float topLabelX,
@@ -223,24 +220,13 @@ public class TextScene2D implements HarnessSceneLifecycle {
             long drawFrame = frame + i;
             registry.tickFrame(drawFrame);
 
-            PoseStack topLabelPose = new PoseStack();
-            topCanvas.text().layout(topLabelLayout).font(font).at(topLabelX, topLabelY)
-                    .color(topLabelColor).pose(topLabelPose.last().pose()).submit();
-            topCanvas.flush();
+            topCanvas.beginNow(width, height);
+            topCanvas.textDraw().layout(topLabelLayout).font(font).at(topLabelX, topLabelY).color(topLabelColor).submit();
+            topCanvas.end();
 
             for (int bandIdx = 0; bandIdx < scales.size(); bandIdx++) {
-                float scale = scales.get(bandIdx);
-                PoseStack poseStack = new PoseStack();
-                float xDraw = 20.0f;
-                float yDraw = bandYOffsets[bandIdx] + 10.0f;
-                if (scale != 1.0f) {
-                    poseStack.last().pose().scale(scale, scale, 1.0f);
-                    xDraw /= scale;
-                    yDraw /= scale;
-                }
-                bandCanvases[bandIdx].text().layout(layouts[bandIdx]).font(font).at(xDraw, yDraw)
-                        .color(0xFFFFFF).pose(poseStack.last().pose()).submit();
-                bandCanvases[bandIdx].flush();
+                band(bandCanvases[bandIdx], width, height, layouts[bandIdx], font, 20.0f, bandYOffsets[bandIdx] + 10.0f,
+                        scales.get(bandIdx));
             }
         }
 

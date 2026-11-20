@@ -16,10 +16,9 @@ import com.crystalgraphics.render.graph.CgFrameBuilder;
 import com.crystalgraphics.render.graph.CgFrameGraph;
 import com.crystalgraphics.render.graph.CgGraphTexture;
 import com.crystalgraphics.render.graph.CgLoad;
-import com.crystalgraphics.render.canvas.CgCanvas;
+import com.crystalgraphics.api.canvas.CgCanvas;
 import com.crystalgraphics.render.graph.CgRecording;
 import com.crystalgraphics.text.cache.CgFontRegistry;
-import com.crystalgraphics.harness.util.HarnessCanvas;
 
 import java.nio.ByteBuffer;
 import java.util.concurrent.ExecutorService;
@@ -76,13 +75,13 @@ public class CgTextThreadedTestScene implements InteractiveSceneLifecycle {
     private void stress(HarnessContext ctx, int w, int h, int n) {
         try {
             // The render thread's own text, while the worker records the block submitted last frame.
-            renderText.camera(HarnessCanvas.screen(w, h));
-            renderText.text().layout(CgTextLayout.of(block(n * 41 + 1500), large).maxWidth(w * 0.45f).build())
+            renderText.beginNow(w, h);
+            renderText.textDraw().layout(CgTextLayout.of(block(n * 41 + 1500), large).maxWidth(w * 0.45f).build())
                     .font(large).at(w * 0.5f + 10f, 20f).color(0xFFFFD27F).submit();
             // The worker's own face too: shaping and rasterising it here contends for its lock.
-            renderText.text().layout(CgTextLayout.of(block(n * 53 + 3000), small).maxWidth(w * 0.45f).build())
+            renderText.textDraw().layout(CgTextLayout.of(block(n * 53 + 3000), small).maxWidth(w * 0.45f).build())
                     .font(small).at(w * 0.5f + 10f, h * 0.6f).color(0xFF9FD8FF).submit();
-            renderText.flush();
+            renderText.end();
 
             if (pending != null) {
                 CgFrame built = pending.get();
@@ -129,10 +128,10 @@ public class CgTextThreadedTestScene implements InteractiveSceneLifecycle {
                 HarnessTarget fromRender = HarnessTarget.create(w, h, false);
                 fromRender.bind();
                 fromRender.clear(0.08f, 0.08f, 0.1f, 1f);
-                renderText.camera(HarnessCanvas.screen(w, h));
-                renderText.text().layout(CgTextLayout.of(FIXED, large).maxWidth(w - 40f).build())
+                renderText.beginNow(w, h);
+                renderText.textDraw().layout(CgTextLayout.of(FIXED, large).maxWidth(w - 40f).build())
                         .font(large).at(20f, 40f).color(0xFFFFFFFF).submit();
-                renderText.flush();
+                renderText.end();
                 if (pass == 1) {
                     fromRender.captureToFile(dir, "text-threaded-render.png");
                     differing = differing(workerPixels, CgReadback.now(fromRender.external().color(), 0, 0, w, h, false));
@@ -159,10 +158,10 @@ public class CgTextThreadedTestScene implements InteractiveSceneLifecycle {
         CgRecording recording = new CgRecording();
         CgCamera constants = new CgCamera().resolution(w, h);
         CgCamera.orthographicMatrix(constants.projection(), 0, w, h, 0, -1, 1);
-        workerText.recordInto(recording, CgGraphTexture.current(), CgLoad.load(), constants);
-        workerText.text().layout(CgTextLayout.of(text, font).maxWidth(maxWidth).build())
+        workerText.begin(recording, CgGraphTexture.current(), CgLoad.load(), constants, 1f);
+        workerText.textDraw().layout(CgTextLayout.of(text, font).maxWidth(maxWidth).build())
                 .font(font).at(x, y).color(0xFFFFFFFF).submit();
-        workerText.stop();
+        workerText.end();
         return builder.build(new CgFrameGraph().add(recording.seal()));
     }
 

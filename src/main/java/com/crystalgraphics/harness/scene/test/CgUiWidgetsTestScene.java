@@ -125,7 +125,7 @@ public class CgUiWidgetsTestScene implements InteractiveSceneLifecycle {
         liveSequencer = liveWorld.add(new CgSequencer());
         hud = CgRenderStage.HUD.register(0, frame -> {
             animateLive();
-            CgCanvas canvas = CgCanvas.on(frame);
+            CgCanvas canvas = frame.canvas();
             for (int i = 0; i < panels.length; i++) {
                 canvas.save().translate(i * PANEL, TOP);
                 panels[i].paint(canvas);

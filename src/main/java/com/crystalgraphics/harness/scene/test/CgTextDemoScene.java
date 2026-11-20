@@ -76,7 +76,7 @@ public final class CgTextDemoScene implements InteractiveSceneLifecycle {
 
     @Override
     public void dispose() {
-        text.delete();
+        text.clear();
     }
 
     @Override public boolean editorEnvironment() { return true; }

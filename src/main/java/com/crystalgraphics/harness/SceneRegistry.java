@@ -78,7 +78,6 @@ import com.crystalgraphics.harness.scene.test.CgVfxShapesScene;
 import com.crystalgraphics.harness.scene.test.CgVfxSortGroupScene;
 import com.crystalgraphics.harness.scene.test.CgSecondLayerTestScene;
 import com.crystalgraphics.harness.scene.test.CgBloomOcclusionTestScene;
-import com.crystalgraphics.harness.scene.test.CgCanvasGlassTestScene;
 import com.crystalgraphics.harness.scene.test.CgUiGlassTestScene;
 import com.crystalgraphics.harness.scene.test.CgUiKeptTestScene;
 import com.crystalgraphics.harness.scene.test.CgUiLoadingTestScene;
@@ -110,11 +109,9 @@ import com.crystalgraphics.harness.scene.test.CgVelocityConformanceScene;
 import com.crystalgraphics.harness.scene.test.CgMaterialBufferTestScene;
 import com.crystalgraphics.harness.scene.test.CgRasterLevelsTestScene;
 import com.crystalgraphics.harness.scene.test.CgComputeSeamTestScene;
-import com.crystalgraphics.harness.scene.test.CgVectorRendererTestScene;
 import com.crystalgraphics.harness.scene.test.CgTextColdScene;
 import com.crystalgraphics.harness.scene.test.CgTextThreadedTestScene;
 import com.crystalgraphics.harness.scene.test.CgGraphExecutorTestScene;
-import com.crystalgraphics.harness.scene.test.CgQuadRendererTestScene;
 import com.crystalgraphics.harness.scene.test.CgForwardRendererScene;
 import com.crystalgraphics.harness.scene.test.CgSceneColorScene;
 import com.crystalgraphics.harness.scene.test.CgScenePrefabScene;
@@ -228,19 +225,6 @@ public final class SceneRegistry {
         );
         
 
-        reg.register(
-            SceneDescriptor.builder("quad-renderer-test")
-                .description("CgQuadBatch: SSBO-backed instanced quad batching — grid + rotating spinners in one draw call")
-                .lifecycleMode(SceneDescriptor.LifecycleMode.INTERACTIVE)
-                .category(SceneDescriptor.Category.SCENE)
-                .needsFbo(false)
-                .needsDepthBuffer(false)
-                .defaultWidth(900)
-                .defaultHeight(700)
-                .clearColor(0.08f, 0.08f, 0.1f, 1.0f)
-                .build(),
-            () -> new CgQuadRendererTestScene()
-        );
 
         reg.register(
             SceneDescriptor.builder("graph-executor-test")
@@ -607,19 +591,6 @@ public final class SceneRegistry {
             () -> new CgBloomOcclusionTestScene()
         );
 
-        reg.register(
-            SceneDescriptor.builder("canvas-glass").checksPixels()
-                .description("Canvas glass in the world: a turned clear pane shows the wall behind it in place, a frosted one blurs it, a slab in front hides one")
-                .lifecycleMode(SceneDescriptor.LifecycleMode.MANAGED)
-                .category(SceneDescriptor.Category.SCENE)
-                .needsFbo(true)
-                .needsDepthBuffer(true)
-                .defaultWidth(320)
-                .defaultHeight(240)
-                .clearColor(0.05f, 0.05f, 0.07f, 1.0f)
-                .build(),
-            () -> new CgCanvasGlassTestScene()
-        );
 
         reg.register(
             SceneDescriptor.builder("ui-glass").checksPixels()
@@ -1596,19 +1567,6 @@ public final class SceneRegistry {
             () -> new CgTextColdScene()
         );
 
-        reg.register(
-            SceneDescriptor.builder("curve-renderer-test")
-                .description("CgCurveBatch: instanced quadratic Bezier strokes — lines, taper, gradient, caps, split cubics, posed fan")
-                .lifecycleMode(SceneDescriptor.LifecycleMode.INTERACTIVE)
-                .category(SceneDescriptor.Category.SCENE)
-                .needsFbo(false)
-                .needsDepthBuffer(false)
-                .defaultWidth(980)
-                .defaultHeight(760)
-                .clearColor(0.08f, 0.08f, 0.1f, 1.0f)
-                .build(),
-            () -> new CgVectorRendererTestScene()
-        );
 
         reg.register(
             SceneDescriptor.builder("forward-renderer")

@@ -1,12 +1,9 @@
 package com.crystalgraphics.harness.scene.test;
 
-import com.crystalgraphics.api.material.CgMaterialInstance;
-import com.crystalgraphics.material.CgMaterialProxy;
+import com.crystalgraphics.api.canvas.CgCanvas;
 import com.crystalgraphics.api.texture.CgTextures;
-import com.crystalgraphics.api.material.CgMaterial;
 import com.crystalgraphics.api.texture.CgTexture;
 import com.crystalgraphics.compute.CgCompute;
-import com.crystalgraphics.gpu.resource.CgFallbackTextures;
 import com.crystalgraphics.gpu.resource.CgTexture2D;
 import com.crystalgraphics.harness.FrameInfo;
 import com.crystalgraphics.harness.HarnessSceneLifecycle;
@@ -16,9 +13,6 @@ import com.crystalgraphics.harness.util.HarnessTarget;
 import com.crystalgraphics.platform.PlatformServiceHarness;
 import com.crystalgraphics.platform.rhi.CgRHI;
 import com.crystalgraphics.render.CgRenderer;
-import com.crystalgraphics.render.draw.CgChunkBuilder;
-import com.crystalgraphics.render.draw.CgInstanceKind;
-import com.crystalgraphics.render.draw.CgOrder;
 import com.crystalgraphics.camera.CgCamera;
 import com.crystalgraphics.render.graph.CgBufferDesc;
 import com.crystalgraphics.render.graph.CgBufferUsage;
@@ -30,7 +24,6 @@ import com.crystalgraphics.render.graph.CgFrameGraph;
 import com.crystalgraphics.render.graph.CgGraphBuffer;
 import com.crystalgraphics.render.graph.CgGraphTexture;
 import com.crystalgraphics.render.graph.CgLoad;
-import com.crystalgraphics.render.graph.CgRasterPass;
 import com.crystalgraphics.render.graph.CgRecording;
 import com.crystalgraphics.gpu.resource.CgTextureDesc;
 
@@ -44,7 +37,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import com.crystalgraphics.platform.rhi.format.CgFormat;
 import com.crystalgraphics.api.texture.CgSampler;
-import com.crystalgraphics.render.draw.CgMaterialBindings;
 
 /**
  * gpu-compute C3's gate: a chain of compute and raster passes in one frame graph, recorded and built on a worker
@@ -63,13 +55,10 @@ public class CgComputeGraphTestScene implements HarnessSceneLifecycle {
 
     private static final int SIZE = 64, ORIGIN = 32, BESIDE = ORIGIN + SIZE + 16;
 
-    private CgMaterialInstance material;
     private CgCompute kernels;
 
     @Override
     public void init(HarnessContext ctx) {
-        material = CgMaterial.load("assets/harness/shader/quad_renderer_test.shader").instance();
-        material.sampler("_MainTex", 0, CgFallbackTextures.WHITE_1x1);
         kernels = CgCompute.load("harness:shaders/compute_graph.compute");
         for (String kernel : new String[]{"Args", "Seed", "Step", "Paint", "Accumulate"}) kernels.kernel(kernel).precache();
     }
@@ -108,8 +97,7 @@ public class CgComputeGraphTestScene implements HarnessSceneLifecycle {
         target.clear(0.08f, 0.08f, 0.1f, 1f);
         CgTexture2D reference = reference(), accumulated = accumulated();
         CgRecording rec = new CgRecording();
-        show(rec, reference, ORIGIN, w, h);
-        show(rec, accumulated, BESIDE, w, h);
+        show(rec, reference, accumulated, w, h);
         CgRenderer.executeNow(rec);
         target.captureToFile(ctx.getOutputDir(), "compute-graph-ref.png");
         reference.delete();
@@ -158,31 +146,17 @@ public class CgComputeGraphTestScene implements HarnessSceneLifecycle {
             accumulate.end();
         }
 
-        show(rec, picture, ORIGIN, w, h);
-        show(rec, accum, BESIDE, w, h);
+        show(rec, picture, accum, w, h);
         return rec;
     }
 
-    /** One quad sampling {@code texture} texel for pixel at ({@code x}, ORIGIN), into whatever is bound. */
-    private void show(CgRecording rec, CgTexture texture, int x, int w, int h) {
-        CgCamera constants = new CgCamera().resolution(w, h);
-        CgCamera.orthographicMatrix(constants.projection(), 0, w, h, 0, -1, 1);
-        CgRasterPass pass = rec.raster("computeGraphTestScene.current").color(CgGraphTexture.current(), CgLoad.load()).camera(constants).order(CgOrder.LOOKBACK);
-        CgMaterialBindings bindings = CgMaterialProxy.of(material).bindings().with(0, texture);
-        CgChunkBuilder c = rec.chunks().begin();
-        c.draw(CgMaterialProxy.of(material).pipeline(CgInstanceKind.QUAD), bindings);
-        int at = c.instance();
-        float[] r = c.data();
-        r[at] = x;
-        r[at + 1] = ORIGIN;
-        r[at + 4] = SIZE;
-        r[at + 9] = SIZE;
-        r[at + 14] = 1f;
-        r[at + 15] = 1f;
-        r[at + 16] = r[at + 17] = r[at + 18] = r[at + 19] = 1f;
-        c.bounds(x, ORIGIN, x + SIZE, ORIGIN + SIZE);
-        pass.add(c.end());
-        pass.end();
+    /** {@code left} and {@code right} drawn texel for pixel at ORIGIN and BESIDE, over whatever is bound. */
+    private static void show(CgRecording rec, CgTexture left, CgTexture right, int w, int h) {
+        CgCanvas canvas = new CgCanvas();
+        canvas.begin(rec, CgGraphTexture.current(), CgLoad.load(), CgCamera.screen(w, h), 1f);
+        canvas.image(left, ORIGIN, ORIGIN, SIZE, SIZE);
+        canvas.image(right, BESIDE, ORIGIN, SIZE, SIZE);
+        canvas.end();
     }
 
     /** What the kernels must paint: red and green from the texel, blue 64 and 32 from the two versions. */

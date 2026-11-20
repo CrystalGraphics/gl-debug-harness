@@ -1,6 +1,5 @@
 package com.crystalgraphics.harness.scene;
 
-import com.crystalgraphics.api.PoseStack;
 import com.crystalgraphics.api.font.CgFont;
 import com.crystalgraphics.api.font.CgFontFamily;
 import com.crystalgraphics.api.font.CgFontFamilyGroup;
@@ -10,7 +9,7 @@ import com.crystalgraphics.text.richtext.CgMarkupParser;
 import com.crystalgraphics.api.text.CgStyledText;
 import com.crystalgraphics.api.text.CgTextDecoration;
 import com.crystalgraphics.api.text.CgTextLayout;
-import com.crystalgraphics.render.canvas.CgCanvas;
+import com.crystalgraphics.api.canvas.CgCanvas;
 import com.crystalgraphics.trace.CgGpuTrace;
 import com.crystalgraphics.trace.CgTrace;
 import com.crystalgraphics.util.trace.CgChannels;
@@ -18,10 +17,7 @@ import com.crystalgraphics.harness.trace.TraceReport;
 import com.crystalgraphics.harness.FrameInfo;
 import com.crystalgraphics.harness.InteractiveSceneLifecycle;
 import com.crystalgraphics.harness.config.HarnessContext;
-import com.crystalgraphics.harness.util.HarnessCanvas;
 import com.crystalgraphics.harness.util.HarnessFontUtil;
-import org.joml.Matrix4f;
-import org.joml.Quaternionf;
 
 import java.io.File;
 import java.io.FileWriter;
@@ -57,7 +53,7 @@ import java.util.logging.Logger;
  *       quads and take a separate path through decoration resolution.</li>
  *   <li>{@code ROTATED} / {@code QUARTER_TURN} / {@code SHEARED} — draw-time transforms, which
  *       decide the raster tier independently of glyph size. All three reuse the
- *       {@code LATIN_BASELINE} layout and differ only in the PoseStack, so any delta against that
+ *       {@code LATIN_BASELINE} layout and differ only in the canvas's transform, so any delta against that
  *       baseline is attributable to the tier decision alone. See {@link #applyModeTransform}.</li>
  * </ul>
  *
@@ -105,7 +101,6 @@ public class CgTextFeatureStressScene implements InteractiveSceneLifecycle {
 
     private HarnessContext ctx;
     private final CgCanvas canvas = new CgCanvas();
-    private final PoseStack poseStack = new PoseStack();
 
     private CgFont latinFont;
     private CgFont arabicFont;
@@ -186,7 +181,7 @@ public class CgTextFeatureStressScene implements InteractiveSceneLifecycle {
             case ELLIPSIS -> CgTextLayout.of(latinText(i), latinOnly)
                     .maxLines(1).ellipsis("…").shape().layout(WRAP_WIDTH, 0f);
             // The transform modes deliberately reuse the baseline layout: the transform is applied
-            // at draw time via the PoseStack, so shaping is identical to LATIN_BASELINE and any
+            // at draw time via the canvas's transform, so shaping is identical to LATIN_BASELINE and any
             // delta between them belongs entirely to the tier decision and its consequences.
             case ROTATED, QUARTER_TURN, SHEARED ->
                     CgTextLayout.of(latinText(i), latinOnly).shape().layout(WRAP_WIDTH, 0f);
@@ -270,7 +265,7 @@ public class CgTextFeatureStressScene implements InteractiveSceneLifecycle {
 
         CgGpuTrace.begin(mode.name());
         try (CgTrace.Zone ignored = CgTrace.zone(CgChannels.TEXT, "text.draw")) {
-            canvas.camera(HarnessCanvas.screen(context.getScreenWidth(), context.getScreenHeight()));
+            canvas.beginNow(context.getScreenWidth(), context.getScreenHeight());
             for (int i = 0; i < layouts.size(); i++) {
                 float x = 8f + (i % 8) * 90f;
                 float y = 8f + (i / 8) * 14f;
@@ -278,18 +273,15 @@ public class CgTextFeatureStressScene implements InteractiveSceneLifecycle {
                     // Rotate/shear about the label's own origin rather than the screen origin,
                     // so the text stays where it would otherwise be and the effect is legible
                     // instead of flinging every label off-screen.
-                    poseStack.pushPose();
-                    poseStack.translate(x, y, 0f);
+                    canvas.save().translate(x, y);
                     applyModeTransform();
-                    canvas.text().layout(layouts.get(i)).font(latinFont)
-                            .at(0f, 0f).color(0xFFFFFF).pose(poseStack.last().pose()).submit();
-                    poseStack.popPose();
+                    canvas.textDraw().layout(layouts.get(i)).font(latinFont).at(0f, 0f).color(0xFFFFFF).submit();
+                    canvas.restore();
                 } else {
-                    canvas.text().layout(layouts.get(i)).font(latinFont)
-                            .at(x, y).color(0xFFFFFF).pose(poseStack.last().pose()).submit();
+                    canvas.textDraw().layout(layouts.get(i)).font(latinFont).at(x, y).color(0xFFFFFF).submit();
                 }
             }
-            canvas.flush();
+            canvas.end();
         }
         CgGpuTrace.end();
         CgGpuTrace.collect();
@@ -302,8 +294,8 @@ public class CgTextFeatureStressScene implements InteractiveSceneLifecycle {
     }
 
     /**
-     * Applies the current transform mode to {@link #poseStack}, which must already be pushed and
-     * translated to the label origin.
+     * Applies the current transform mode to the canvas, which must already be saved and translated to the
+     * label origin.
      *
      * <p>The three cases map onto the branches of
      * {@code CgTextRaster#isAxisAligned}: {@code QUARTER_TURN} is accepted
@@ -314,14 +306,10 @@ public class CgTextFeatureStressScene implements InteractiveSceneLifecycle {
      */
     private void applyModeTransform() {
         switch (mode) {
-            case ROTATED -> poseStack.mulPose(new Quaternionf().rotateZ((float) Math.toRadians(23)));
-            case QUARTER_TURN -> poseStack.mulPose(new Quaternionf().rotateZ((float) Math.toRadians(90)));
-            // No PoseStack helper for shear -- it is not a rigid transform -- so build it directly.
-            case SHEARED -> {
-                Matrix4f shear = new Matrix4f();
-                shear.m10(0.36f);
-                poseStack.mulPoseMatrix(shear);
-            }
+            case ROTATED -> canvas.rotate(23f);
+            case QUARTER_TURN -> canvas.rotate(90f);
+            // x shifted by 0.36 of y: a shear, not a rigid transform
+            case SHEARED -> canvas.concat(1f, 0f, 0.36f, 1f, 0f, 0f);
             default -> { }
         }
     }

@@ -1,19 +1,12 @@
 package com.crystalgraphics.harness.scene.test;
 
-import com.crystalgraphics.api.material.CgMaterialInstance;
-import com.crystalgraphics.material.CgMaterialProxy;
+import com.crystalgraphics.api.canvas.CgCanvas;
 import com.crystalgraphics.render.CgRenderer;
-import com.crystalgraphics.api.material.CgMaterial;
-import com.crystalgraphics.render.canvas.CgCanvas;
-import com.crystalgraphics.gpu.resource.CgFallbackTextures;
 import com.crystalgraphics.harness.FrameInfo;
 import com.crystalgraphics.harness.HarnessSceneLifecycle;
 import com.crystalgraphics.harness.config.HarnessContext;
 import com.crystalgraphics.harness.tool.DeviceErrors;
 import com.crystalgraphics.harness.util.HarnessTarget;
-import com.crystalgraphics.render.draw.CgChunkBuilder;
-import com.crystalgraphics.render.draw.CgInstanceKind;
-import com.crystalgraphics.render.draw.CgOrder;
 import com.crystalgraphics.camera.CgCamera;
 import com.crystalgraphics.render.graph.CgExecutor;
 import com.crystalgraphics.render.graph.CgFrame;
@@ -21,21 +14,17 @@ import com.crystalgraphics.render.graph.CgFrameBuilder;
 import com.crystalgraphics.render.graph.CgFrameGraph;
 import com.crystalgraphics.render.graph.CgGraphTexture;
 import com.crystalgraphics.render.graph.CgLoad;
-import com.crystalgraphics.render.graph.CgRasterPass;
 import com.crystalgraphics.render.graph.CgRecording;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.joml.Matrix4f;
-import org.joml.Vector3f;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import com.crystalgraphics.render.draw.CgMaterialBindings;
 
 /**
- * render-graph G1's gate on a real driver: one picture drawn three ways — an immediate {@link CgCanvas}, a
- * a recording executed now ({@link CgRenderer#executeNow}), and a frame recorded and built on a worker thread then executed here — into three PNGs that
- * must be identical. A grid of flat quads and a row of rotated ones, deterministic.
+ * render-graph G1's gate on a real driver: one picture drawn two ways, a recording executed now
+ * ({@link CgRenderer#executeNow}) and a frame recorded and built on a worker thread then executed here, into two PNGs
+ * that must be identical. A grid of flat quads and a row of rotated ones, deterministic.
  */
 public class CgGraphExecutorTestScene implements HarnessSceneLifecycle {
 
@@ -44,12 +33,8 @@ public class CgGraphExecutorTestScene implements HarnessSceneLifecycle {
     private static final int COLS = 16, ROWS = 10, SPINNERS = 6;
     private static final float SIZE = 32f, SPACING = 44f, ORIGIN = 20f, SPINNER = 60f;
 
-    private CgMaterialInstance material;
-
     @Override
     public void init(HarnessContext ctx) {
-        material = CgMaterial.load("assets/harness/shader/quad_renderer_test.shader").instance();
-        material.sampler("_MainTex", 0, CgFallbackTextures.WHITE_1x1);
     }
 
     @Override
@@ -57,24 +42,11 @@ public class CgGraphExecutorTestScene implements HarnessSceneLifecycle {
         int w = ctx.getScreenWidth(), h = ctx.getScreenHeight();
         String dir = ctx.getOutputDir();
 
-        HarnessTarget immediate = HarnessTarget.create(w, h, false);
-        immediate.bind();
-        immediate.clear(0.08f, 0.08f, 0.1f, 1f);
-        drawImmediate(w, h);
-        immediate.captureToFile(dir, "graph-executor-immediate.png");
-        immediate.unbind();
-        immediate.delete();
-
         HarnessTarget graph = HarnessTarget.create(w, h, false);
         graph.bind();
         graph.clear(0.08f, 0.08f, 0.1f, 1f);
         CgRecording now = new CgRecording();
-        CgRasterPass drawn = now.raster("graphExecutorTestScene.now").color(CgGraphTexture.current(), CgLoad.load())
-                .camera(camera(w, h)).order(CgOrder.LOOKBACK);
-        now.chunks().begin();
-        record(now.chunks(), CgMaterialProxy.of(material).bindings());
-        drawn.add(now.chunks().end());
-        drawn.end();
+        record(now, w, h);
         CgRenderer.executeNow(now);
         graph.captureToFile(dir, "graph-executor-graph.png");
         graph.unbind();
@@ -88,11 +60,7 @@ public class CgGraphExecutorTestScene implements HarnessSceneLifecycle {
         try {
             CgFrame built = worker.submit(() -> {
                 CgRecording rec = new CgRecording();
-                CgRasterPass pass = rec.raster("graphExecutorTestScene.current").color(CgGraphTexture.current(), CgLoad.load()).camera(camera(w, h)).order(CgOrder.LOOKBACK);
-                rec.chunks().begin();
-                record(rec.chunks(), CgMaterialProxy.of(material).bindings());
-                pass.add(rec.chunks().end());
-                pass.end();
+                record(rec, w, h);
                 return builder.build(new CgFrameGraph().add(rec.seal()));
             }).get();
             CgExecutor.execute(built);
@@ -106,73 +74,26 @@ public class CgGraphExecutorTestScene implements HarnessSceneLifecycle {
         threaded.unbind();
         threaded.delete();
 
-        LOG.info("[graph-executor] three captures written; glError={}", DeviceErrors.checkAndLog("graph-executor"));
+        LOG.info("[graph-executor] two captures written; glError={}", DeviceErrors.checkAndLog("graph-executor"));
     }
 
-    private static CgCamera camera(int w, int h) {
-        return CgCamera.screen(w, h);
-    }
-
-    private void drawImmediate(int w, int h) {
-        CgCanvas canvas = new CgCanvas().camera(camera(w, h));
-        Matrix4f pose = new Matrix4f();
+    /** A grid of boxes and a row of turned spinners, on a canvas over whatever is bound. */
+    private static void record(CgRecording rec, int w, int h) {
+        CgCanvas canvas = new CgCanvas();
+        canvas.begin(rec, CgGraphTexture.current(), CgLoad.load(), CgCamera.screen(w, h), 1f);
         for (int row = 0; row < ROWS; row++) {
             for (int col = 0; col < COLS; col++) {
-                canvas.quad(material).at(ORIGIN + col * SPACING, ORIGIN + row * SPACING).size(SIZE, SIZE)
-                        .color(colour(col, row)).submit();
+                canvas.fill(ORIGIN + col * SPACING, ORIGIN + row * SPACING, SIZE, SIZE, colour(col, row));
             }
         }
         for (int i = 0; i < SPINNERS; i++) {
-            spinner(pose, i);
-            canvas.quad(material).at(0f, 0f).size(SPINNER, SPINNER).pose(pose).color(colour(i, ROWS)).submit();
+            canvas.save();
+            canvas.translate(ORIGIN + 60f + i * 120f, ORIGIN + ROWS * SPACING + 60f)
+                    .rotate((float) Math.toDegrees(0.4f + i * 0.7f)).translate(-SPINNER * 0.5f, -SPINNER * 0.5f);
+            canvas.fill(0, 0, SPINNER, SPINNER, colour(i, ROWS));
+            canvas.restore();
         }
-        canvas.flush();
-    }
-
-    /** The same quads as {@link #drawImmediate}, as records in one draw. */
-    private void record(CgChunkBuilder c, CgMaterialBindings bindings) {
-        c.draw(CgMaterialProxy.of(material).pipeline(CgInstanceKind.QUAD), bindings);
-        Matrix4f pose = new Matrix4f();
-        Vector3f origin = new Vector3f(), right = new Vector3f(), up = new Vector3f();
-        for (int row = 0; row < ROWS; row++) {
-            for (int col = 0; col < COLS; col++) {
-                float x = ORIGIN + col * SPACING, y = ORIGIN + row * SPACING;
-                write(c, x, y, SIZE, 0, 0, SIZE, colour(col, row));
-                c.bounds(x, y, x + SIZE, y + SIZE);
-            }
-        }
-        for (int i = 0; i < SPINNERS; i++) {
-            spinner(pose, i);
-            pose.transformPosition(origin.set(0, 0, 0));
-            pose.transformDirection(right.set(SPINNER, 0, 0));
-            pose.transformDirection(up.set(0, SPINNER, 0));
-            int at = write(c, origin.x, origin.y, right.x, right.y, up.x, up.y, colour(i, ROWS));
-            c.data()[at + 2] = origin.z;
-        }
-    }
-
-    /** One quad record: origin, right, up, uv 0..1, colour as floats in RGBA order. */
-    private static int write(CgChunkBuilder c, float ox, float oy, float rx, float ry, float ux, float uy, int argb) {
-        int at = c.instance();
-        float[] r = c.data();
-        r[at] = ox;
-        r[at + 1] = oy;
-        r[at + 4] = rx;
-        r[at + 5] = ry;
-        r[at + 8] = ux;
-        r[at + 9] = uy;
-        r[at + 14] = 1f;
-        r[at + 15] = 1f;
-        r[at + 16] = ((argb >>> 16) & 0xFF) / 255f;
-        r[at + 17] = ((argb >>> 8) & 0xFF) / 255f;
-        r[at + 18] = (argb & 0xFF) / 255f;
-        r[at + 19] = ((argb >>> 24) & 0xFF) / 255f;
-        return at;
-    }
-
-    private static void spinner(Matrix4f pose, int i) {
-        float cx = ORIGIN + 60f + i * 120f, cy = ORIGIN + ROWS * SPACING + 60f;
-        pose.translation(cx, cy, 0f).rotateZ(0.4f + i * 0.7f).translate(-SPINNER * 0.5f, -SPINNER * 0.5f, 0f);
+        canvas.end();
     }
 
     private static int colour(int a, int b) {

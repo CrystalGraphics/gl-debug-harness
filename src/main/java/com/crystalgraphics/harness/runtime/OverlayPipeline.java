@@ -10,8 +10,7 @@ import com.crystalgraphics.render.graph.CgExecutor;
 import com.crystalgraphics.harness.camera.HUDRenderer;
 import com.crystalgraphics.harness.config.HarnessContext;
 import com.crystalgraphics.render.CgFrameClock;
-import com.crystalgraphics.camera.CgCamera;
-import com.crystalgraphics.render.canvas.CgCanvas;
+import com.crystalgraphics.api.canvas.CgCanvas;
 import com.crystalgraphics.render.stage.CgRenderStage;
 import com.crystalgraphics.render.precache.CgPipelinePrecache;
 import com.crystalgraphics.text.cache.CgFontRegistry;
@@ -99,7 +98,6 @@ public final class OverlayPipeline {
     private CgTexture2D hudWarmColour;
     private CgExternalTarget hudWarmTarget;
     private static final int HUD_WARM_FRAMES = 240;
-    private final CgCamera warmCamera = new CgCamera();
     private int hudWarmQuiet, hudWarmFrames;
     private long hudWarmFrame = -1;
 
@@ -120,11 +118,11 @@ public final class OverlayPipeline {
             hudWarmColour = CgTextures.of("harness_hud_warm", CgTextureDesc.of(16, 16, CgFormat.RGBA8_UNORM));
             hudWarmTarget = CgTextures.target("harness_hud_warm", hudWarmColour, null);
         }
-        // Under the window's camera, so its font and glyphs are the window's size
-        warmCanvas.camera(warmCamera.screenLens(ctx.getScreenWidth(), ctx.getScreenHeight()));
+        // In the window's pixels, so its font and glyphs are the window's size
         try (CgExecutor.Into ignored = CgExecutor.into(hudWarmTarget)) {
+            warmCanvas.beginNow(ctx.getScreenWidth(), ctx.getScreenHeight());
             hudRenderer.render(warmCanvas, ctx);
-            warmCanvas.flush();
+            warmCanvas.end();
         }
         hudWarmQuiet = CgFontRegistry.get().getPendingAsyncGlyphCount() == 0 ? hudWarmQuiet + 1 : 0;
         return hudWarmQuiet >= 3;

@@ -16,7 +16,7 @@ import com.crystalgraphics.harness.config.HarnessContext;
 import com.crystalgraphics.render.post.CgPost;
 import com.crystalgraphics.render.post.debug.CgPostDebug;
 import com.crystalgraphics.render.post.settings.CgPostSettings;
-import com.crystalgraphics.render.canvas.CgCanvas;
+import com.crystalgraphics.api.canvas.CgCanvas;
 import com.crystalgraphics.vfx.CgVfxSystem;
 import com.crystalgraphics.vfx.camera.CgCameraShake;
 
@@ -97,7 +97,7 @@ public final class HUDRenderer {
             layoutPx = px;
             layoutAt = now;
         }
-        canvas.text().style(LOOK).layout(layout).font(font).at(4, 4).submit();
+        canvas.textDraw().style(LOOK).layout(layout).font(font).at(4, 4).submit();
     }
 
     private String text(HarnessContext ctx) {

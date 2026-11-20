@@ -1,6 +1,5 @@
 package com.crystalgraphics.harness.scene.test;
 
-import com.crystalgraphics.api.PoseStack;
 import com.crystalgraphics.api.font.CgFont;
 import com.crystalgraphics.api.font.CgFontStyle;
 import com.crystalgraphics.api.text.CgTextLayout;
@@ -9,8 +8,7 @@ import com.crystalgraphics.harness.InteractiveSceneLifecycle;
 import com.crystalgraphics.harness.config.HarnessContext;
 import com.crystalgraphics.harness.util.HarnessFontUtil;
 import com.crystalgraphics.text.cache.CgFontRegistry;
-import com.crystalgraphics.harness.util.HarnessCanvas;
-import com.crystalgraphics.render.canvas.CgCanvas;
+import com.crystalgraphics.api.canvas.CgCanvas;
 
 /**
  * How long a face at a size nothing has drawn takes to appear whole: a list of short labels drawn every frame from a
@@ -27,7 +25,7 @@ import com.crystalgraphics.render.canvas.CgCanvas;
  * <ul>
  *   <li>{@code -Dcrystalgraphics.harness.textCold.font=<path>}: the face; IBM Plex Sans Regular by default</li>
  *   <li>{@code .size=<px>}: the size the font is loaded at, 11 by default</li>
- *   <li>{@code .scale=<f>}: the pose's scale, 2 by default, so the glyphs raster at size times scale</li>
+ *   <li>{@code .scale=<f>}: the canvas's scale, 2 by default, so the glyphs raster at size times scale</li>
  *   <li>{@code .warm=true}: {@code warmAscii} at that raster size before the primer, as a stylesheet warm runs
  *   before anything opens</li>
  *   <li>{@code .prime=false}: no primer, so the first draw pays every first use as well</li>
@@ -57,7 +55,6 @@ public class CgTextColdScene implements InteractiveSceneLifecycle {
     private CgFont font, primer;
     private int primedFor = -1;
     private final CgCanvas text = new CgCanvas();
-    private final PoseStack pose = new PoseStack();
     private long firstDrawNanos;
     private long firstDrawCost, worstDrawCost;
     private int framesDrawn, wholeAt = -1;
@@ -84,16 +81,15 @@ public class CgTextColdScene implements InteractiveSceneLifecycle {
         if (framesDrawn == 0) firstDrawNanos = start;
 
         int incomplete = 0;
-        text.camera(HarnessCanvas.screen(w, h));
+        text.beginNow(w, h);
         for (int i = 0; i < LABELS.length; i++) {
-            pose.setIdentity();
-            pose.translate(20f, 20f + i * 18f * scale, 0f);
-            pose.scale(scale, scale, 1f);
-            boolean whole = text.text().layout(CgTextLayout.of(LABELS[i], font).build())
-                    .font(font).pose(pose.last().pose()).at(0f, 0f).color(0xFFFFFFFF).submit();
+            text.save().translate(20f, 20f + i * 18f * scale).scale(scale, scale);
+            boolean whole = text.textDraw().layout(CgTextLayout.of(LABELS[i], font).build())
+                    .font(font).at(0f, 0f).color(0xFFFFFFFF).submit();
+            text.restore();
             if (!whole) incomplete++;
         }
-        text.flush();
+        text.end();
 
         long cost = System.nanoTime() - start;
         if (framesDrawn == 0) firstDrawCost = cost;
@@ -119,13 +115,12 @@ public class CgTextColdScene implements InteractiveSceneLifecycle {
 
     /** The same face at another size, scaled as the labels are, until it has drawn whole for a while. */
     private void drawPrimer(int w, int h) {
-        text.camera(HarnessCanvas.screen(w, h));
-        pose.setIdentity();
-        pose.translate(20f, h - 60f, 0f);
-        pose.scale(scale, scale, 1f);
-        boolean whole = text.text().layout(CgTextLayout.of(PRIMER, primer).build())
-                .font(primer).pose(pose.last().pose()).at(0f, 0f).color(0xFF9FD8FF).submit();
-        text.flush();
+        text.beginNow(w, h);
+        text.save().translate(20f, h - 60f).scale(scale, scale);
+        boolean whole = text.textDraw().layout(CgTextLayout.of(PRIMER, primer).build())
+                .font(primer).at(0f, 0f).color(0xFF9FD8FF).submit();
+        text.restore();
+        text.end();
         if (whole) primedFor++;
     }
 

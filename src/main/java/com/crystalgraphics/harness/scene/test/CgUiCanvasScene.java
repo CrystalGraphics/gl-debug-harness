@@ -46,7 +46,7 @@ public final class CgUiCanvasScene implements InteractiveSceneLifecycle {
             "flat", "radii", "elliptical", "border", "split border", "linear", "radial", "conic",
             "two-point", "repeat", "grid", "checker", "shadow", "inset", "opacity", "rotated",
             "clip nest", "round clip", "rotated clip", "snap", "order", "many", "chunk", "frame", "image", "mask",
-            "text", "text old", "text turned", "text chunk",
+            "text", "text draw", "text turned", "text chunk",
             "path fill", "path even-odd", "path gradient", "joins", "caps", "dashes", "trim", "hairline",
             "path turned", "path large", "cached", "uncached", "path circle", "box circle", "shared A", "shared B",
             "layer fade", "layer blur", "layer shadow", "layer matrix", "layer mask", "mask paint", "clip path",
@@ -129,7 +129,7 @@ public final class CgUiCanvasScene implements InteractiveSceneLifecycle {
         hud = CgRenderStage.HUD.register(0, frame -> {
             turns++;
             audio.subtitles().drive(subtitle, turns / 60.0);
-            CgCanvas canvas = CgCanvas.on(frame);
+            CgCanvas canvas = frame.canvas();
             draw(canvas);
             chunkStation(canvas);
             frameStation(frame, canvas);
@@ -339,7 +339,7 @@ public final class CgUiCanvasScene implements InteractiveSceneLifecycle {
             // A square with an feDropShadow under a circle without one: the shadow under the square alone
             case "svg shadow" -> c.svg(SHADOW_SVG, 0, 0, SIZE, SIZE);
             case "box circle" -> c.box(0, 0, SIZE, SIZE).fill(0xFFFFFFFF).radius(SIZE / 2).draw();
-            case "chunk", "frame", "text", "text old", "text turned", "text chunk", "shared A", "shared B" -> {
+            case "chunk", "frame", "text", "text draw", "text turned", "text chunk", "shared A", "shared B" -> {
                 // drawn after the grid: see chunkStation, frameStation and textStations
             }
             default -> throw new IllegalStateException(name);
@@ -417,10 +417,10 @@ public final class CgUiCanvasScene implements InteractiveSceneLifecycle {
     private void textStations(CgStageFrame stage, CgCanvas c) {
         float[] p = at("text");
         c.text(text, p[0], p[1]);
-        // The same draw on the old canvas, at the same place in its cell: the two cells must match
-        float[] o = at("text old");
-        stage.canvas().text().text(text.text()).font(text.font()).targetPx(text.size()).constraints(SIZE, 0)
-                .at(o[0], o[1]).submit();
+        // The same text as the canvas's CgTextDraw, at the same place in its cell: the two cells must match
+        float[] o = at("text draw");
+        c.textDraw().text(text.text()).font(text.font()).targetPx(text.size()).constraints(SIZE, 0).at(o[0], o[1])
+                .submit();
         float[] t = at("text turned");
         c.save().translate(t[0] + 10, t[1] + 30).rotate(-12).scale(1.4f, 1.4f).opacity(0.8f);
         c.text(text.maxWidth(80), 0, 0, 0xFFFFD040);

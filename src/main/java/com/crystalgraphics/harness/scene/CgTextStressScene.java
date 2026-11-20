@@ -1,19 +1,17 @@
 package com.crystalgraphics.harness.scene;
 
-import com.crystalgraphics.api.PoseStack;
 import com.crystalgraphics.api.font.CgFont;
 import com.crystalgraphics.api.font.CgFontFamily;
 import com.crystalgraphics.api.font.CgFontStyle;
 import com.crystalgraphics.api.text.CgShapedParagraph;
 import com.crystalgraphics.api.text.CgTextLayout;
-import com.crystalgraphics.render.canvas.CgCanvas;
+import com.crystalgraphics.api.canvas.CgCanvas;
 import com.crystalgraphics.trace.CgTrace;
 import com.crystalgraphics.util.trace.CgChannels;
 import com.crystalgraphics.harness.trace.TraceReport;
 import com.crystalgraphics.harness.FrameInfo;
 import com.crystalgraphics.harness.InteractiveSceneLifecycle;
 import com.crystalgraphics.harness.config.HarnessContext;
-import com.crystalgraphics.harness.util.HarnessCanvas;
 import com.crystalgraphics.harness.util.HarnessFontUtil;
 
 import java.io.File;
@@ -146,7 +144,7 @@ public class CgTextStressScene implements InteractiveSceneLifecycle {
             Column.scope("dbStateSaveMs", "doBind.stateSave"),
 
             // ── draw: the batch path (previously unmeasured entirely) ──────────────────────
-            // Text draws through CgQuadBatch (instanced), so these are the real GPU tail.
+            // Text draws as instanced quads (CgTextBatch), so these are the real GPU tail.
             Column.scope("qrFlushMs", "quadRenderer.flush"),
             Column.scope("qrUploadMs", "quadRenderer.upload"),
             Column.scope("qrBindBufMs", "quadRenderer.bindBuffer"),
@@ -187,7 +185,6 @@ public class CgTextStressScene implements InteractiveSceneLifecycle {
     private CgFont font;
     private CgFontFamily family;
     private final CgCanvas canvas = new CgCanvas();
-    private final PoseStack poseStack = new PoseStack();
     private final List<Label> labels = new ArrayList<>(LABEL_COUNT);
 
     private Mode mode = Mode.STATIC;
@@ -279,14 +276,13 @@ public class CgTextStressScene implements InteractiveSceneLifecycle {
             // the only honest way to read it without stalling the pipeline being measured.
             CgGpuTrace.begin("textDraw");
             try (CgTrace.Zone ignored = CgTrace.zone(CgChannels.TEXT, "text.draw")) {
-                canvas.camera(HarnessCanvas.screen(ctx.getScreenWidth(), ctx.getScreenHeight()));
+                canvas.beginNow(ctx.getScreenWidth(), ctx.getScreenHeight());
                 for (int i = 0; i < labels.size(); i++) {
                     Label label = labels.get(i);
-                    canvas.text().layout(label.layout).font(font)
-                            .at(label.x, label.y).color(0xFFFFFF)
-                            .pose(poseStack.last().pose()).submit();
+                    canvas.textDraw().layout(label.layout).font(font)
+                            .at(label.x, label.y).color(0xFFFFFF).submit();
                 }
-                canvas.flush();
+                canvas.end();
             }
             CgGpuTrace.end();
         }

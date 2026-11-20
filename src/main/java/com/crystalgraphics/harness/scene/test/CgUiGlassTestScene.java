@@ -11,7 +11,6 @@ import javax.imageio.ImageIO;
 
 import com.crystalgraphics.api.canvas.CgCanvas;
 import com.crystalgraphics.api.canvas.CgCanvasLayer;
-import com.crystalgraphics.api.material.engine.CgPlacement;
 import com.crystalgraphics.api.paint.effect.CgBackdropFilter;
 import com.crystalgraphics.api.paint.gradient.CgGradient;
 import com.crystalgraphics.gpu.resource.CgFrameRing;
@@ -23,9 +22,6 @@ import com.crystalgraphics.harness.tool.DeviceErrors;
 import com.crystalgraphics.harness.util.HarnessTarget;
 import com.crystalgraphics.platform.PlatformServiceHarness;
 import com.crystalgraphics.platform.rhi.CgRHI;
-import com.crystalgraphics.render.canvas.CgCanvasBackdrop;
-import com.crystalgraphics.render.canvas.CgCanvasGlass;
-import com.crystalgraphics.render.canvas.CgQuadBatch;
 import com.crystalgraphics.render.host.CgStageHost;
 import com.crystalgraphics.render.stage.CgRenderStage;
 import org.joml.Matrix4f;
@@ -38,11 +34,10 @@ import com.crystalgraphics.api.mesh.CgMeshShapes;
 import com.crystalgraphics.api.material.CgMaterial;
 
 /**
- * The UI canvas's glass against the old canvas's, preset by preset: the same backdrop, a pane through each, read back
- * and compared pixel for pixel. Then two panes in layers, against the same panes drawn without them: an empty layer
- * changes nothing, and a pane sees what its layer drew under it. Last, a lab scene's view in an element, and the
- * canvas's photograph of it against the capture. P4.1's UI8 gate for {@code backdropFilter}, {@code view} and
- * {@code photograph}.
+ * The UI canvas's glass, preset by preset: the same backdrop, a pane through each, captured for the gate to compare
+ * with its last run. Then two panes in layers, against the same panes drawn without them: an empty layer changes
+ * nothing, and a pane sees what its layer drew under it. Last, a lab scene's view in an element, and the canvas's
+ * photograph of it against the capture. P4.1's gate for {@code backdropFilter}, {@code view} and {@code photograph}.
  *
  * <p>Prints {@code [ui-glass] PASS} or {@code FAIL}; on Vulkan a validation error fails it. Captures land in its output
  * directory.</p>
@@ -56,25 +51,20 @@ public class CgUiGlassTestScene implements HarnessSceneLifecycle {
     private static final CgBackdropFilter[] FILTERS = {CgBackdropFilter.DEFAULT, CgBackdropFilter.CLEAR,
             CgBackdropFilter.FROSTED, CgBackdropFilter.LIQUID, CgBackdropFilter.ACRYLIC, CgBackdropFilter.MICA,
             CgBackdropFilter.PRISM};
-    private static final CgCanvasGlass.Look[] LOOKS = {CgCanvasGlass.DEFAULT, CgCanvasGlass.CLEAR, CgCanvasGlass.FROSTED,
-            CgCanvasGlass.LIQUID, CgCanvasGlass.ACRYLIC, CgCanvasGlass.MICA, CgCanvasGlass.PRISM};
 
     private static final CgGradient SKY = CgGradient.linear(135).stop(0, 0xFF2040A0).stop(0.5f, 0xFFE06040).stop(1, 0xFF40C080);
 
-    private enum Draw { OLD, NEW, NEW_IN_LAYER, RED_UNDER, RED_UNDER_IN_LAYER, VIEW }
+    private enum Draw { NEW, NEW_IN_LAYER, RED_UNDER, RED_UNDER_IN_LAYER, VIEW }
 
     private static final Matrix4f PROJECTION = CgCamera.perspectiveMatrix(new Matrix4f(), 60f, PW / PH, 0.05f, 100f);
     private final CgScene labScene = new CgScene();
     private final CgView lab = CgView.of(labScene);
     @Nullable private byte[] photo;
 
-    private final CgCanvasBackdrop backdrop = new CgCanvasBackdrop("ui-glass");
-    private CgCanvasGlass pane;
     private CgTexture2D logo;
 
     @Override
     public void init(HarnessContext ctx) {
-        pane = new CgCanvasGlass(CgPlacement.SCREEN);
         logo = CgTexture2D.create("crystalgraphics:textures/gui/logo.png");
         CgMaterial solid = CgMaterial.load("assets/harness/shader/dual_path_test.shader");
         labScene.mesh(CgMeshShapes.sphere(16, 24), solid).at(0, 0, -3).customData(0, 0.1f, 1f, 0.1f, 1f).spawn();
@@ -84,11 +74,7 @@ public class CgUiGlassTestScene implements HarnessSceneLifecycle {
     @Override
     public void render(HarnessContext ctx, FrameInfo frame) {
         List<String> failures = new ArrayList<>();
-        for (int i = 0; i < NAMES.length; i++) {
-            draw(ctx, Draw.OLD, i, "old_" + NAMES[i] + ".png");
-            draw(ctx, Draw.NEW, i, "new_" + NAMES[i] + ".png");
-            compare(ctx, "old_" + NAMES[i] + ".png", "new_" + NAMES[i] + ".png", NAMES[i] + ": the canvas's pane", 0, failures);
-        }
+        for (int i = 0; i < NAMES.length; i++) draw(ctx, Draw.NEW, i, "new_" + NAMES[i] + ".png");
         draw(ctx, Draw.NEW_IN_LAYER, 3, "layer_liquid.png");
         // A layer's picture is one more blend through half floats: a level of rounding, never more
         compare(ctx, "new_liquid.png", "layer_liquid.png", "a pane in an empty layer", 1, failures);
@@ -111,21 +97,12 @@ public class CgUiGlassTestScene implements HarnessSceneLifecycle {
         target.bind();
         target.clear(0.05f, 0.05f, 0.07f, 1f);
         CgRenderStage.Registration drawing = CgRenderStage.HUD.register(100, frame -> {
-            CgCanvas c = CgCanvas.on(frame);
+            CgCanvas c = frame.canvas();
             c.fill(0, 0, W, H, SKY);
             for (int k = 0; k < 12; k++) c.fill(20 + k * 38, 0, 12, H, (k & 1) == 0 ? 0xFFFFFFFF : 0xFF101010);
             c.image(logo, 150, 90, 140, 140);
             boolean red = how == Draw.RED_UNDER || how == Draw.RED_UNDER_IN_LAYER;
             switch (how) {
-                case OLD -> {
-                    c.endPass();
-                    var old = frame.canvas();
-                    CgCanvasGlass.Look look = LOOKS[i];
-                    CgQuadBatch.Quad quad = old.quad(pane.material()).at(X, Y).size(PW, PH);
-                    pane.look(look).size(PW, PH).radii(R)
-                            .backdrop(backdrop.capture(old, quad, look.blur(), pane.reach())).apply(quad);
-                    quad.submit();
-                }
                 case NEW, RED_UNDER -> {
                     if (red) c.fill(X + 40, Y + 40, 120, 80, 0xFFFF2020);
                     c.box(X, Y, PW, PH).radius(R).backdropFilter(FILTERS[i]).draw();
@@ -153,7 +130,6 @@ public class CgUiGlassTestScene implements HarnessSceneLifecycle {
         target.delete();
     }
 
-    /** Fails {@code what} when any channel of the two captures differs by more than {@code tolerance} levels. */
     /** The ball in the view's middle, the backdrop outside it, and the photograph the capture, pixel for pixel. */
     private void checkView(HarnessContext ctx, List<String> failures) {
         BufferedImage view = read(ctx, "view.png");
@@ -183,6 +159,7 @@ public class CgUiGlassTestScene implements HarnessSceneLifecycle {
         if (differ > 0) failures.add("the photograph differs from the capture at " + differ + " pixels");
     }
 
+    /** Fails {@code what} when any channel of the two captures differs by more than {@code tolerance} levels. */
     private static void compare(HarnessContext ctx, String a, String b, String what, int tolerance, List<String> failures) {
         BufferedImage ia = read(ctx, a), ib = read(ctx, b);
         if (ia == null || ib == null) {
@@ -223,13 +200,12 @@ public class CgUiGlassTestScene implements HarnessSceneLifecycle {
         } else if (!failures.isEmpty()) {
             for (String failure : failures) System.out.println("[ui-glass] FAIL on " + on + ": " + failure);
         } else {
-            System.out.println("[ui-glass] PASS on " + on + ": every preset's pane as the old canvas's, pixel for pixel;"
-                    + " a pane in a layer as without it, to a level; a lab view drawn, its photograph exact");
+            System.out.println("[ui-glass] PASS on " + on + ": every preset's pane drawn; a pane in a layer as without it,"
+                    + " to a level; a lab view drawn, its photograph exact");
         }
     }
 
     @Override
     public void dispose() {
-        backdrop.delete();
     }
 }

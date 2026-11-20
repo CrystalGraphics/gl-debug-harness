@@ -1,13 +1,9 @@
 package com.crystalgraphics.harness.scene.test;
 
-import com.crystalgraphics.api.material.CgMaterialInstance;
-import com.crystalgraphics.harness.util.HarnessCanvas;
 import com.crystalgraphics.gpu.resource.CgReadback;
 import com.crystalgraphics.gpu.resource.CgTextureDesc;
 import com.crystalgraphics.api.texture.CgTextures;
-import com.crystalgraphics.api.material.CgMaterial;
-import com.crystalgraphics.render.canvas.CgCanvas;
-import com.crystalgraphics.gpu.resource.CgFallbackTextures;
+import com.crystalgraphics.api.canvas.CgCanvas;
 import com.crystalgraphics.gpu.resource.CgTexture2D;
 import com.crystalgraphics.gpu.resource.CgTexture3D;
 import com.crystalgraphics.harness.FrameInfo;
@@ -84,7 +80,6 @@ public class CgUploadStressScene implements InteractiveSceneLifecycle {
     private ByteBuffer volumePixels;
     private CgTexture3D volume;
     private final CgCanvas canvas = new CgCanvas();
-    private CgMaterialInstance material;
     private int frame, burst, burstFrame, copiesAtStart;
     private long burstStart;
     private boolean landing, wasTracingGpu, running = true;
@@ -95,8 +90,6 @@ public class CgUploadStressScene implements InteractiveSceneLifecycle {
 
     @Override
     public void init(HarnessContext ctx) {
-        material = CgMaterial.load("assets/harness/shader/quad_renderer_test.shader").instance();
-        material.sampler("_MainTex", 0, CgFallbackTextures.WHITE_1x1);
         pixels = new ByteBuffer[textures];
         for (int i = 0; i < textures; i++) pixels[i] = pattern(size * size, i);
         volumePixels = pattern(volumeSize * volumeSize * volumeSize, textures);
@@ -215,19 +208,16 @@ public class CgUploadStressScene implements InteractiveSceneLifecycle {
         return v;
     }
 
-    /** The shown textures as a grid, one flush each: each samples its own texture at unit 0. */
+    /** The load's full-screen fills, then the shown textures as a grid. */
     private void draw(int w, int h) {
-        canvas.camera(HarnessCanvas.screen(w, h));
-        if (load > 0) {
-            for (int i = 0; i < load; i++) canvas.quad(material).texture(0, CgFallbackTextures.WHITE_1x1).at(0, 0).size(w, h).color(0x08FFFFFF).submit();
-            canvas.flush();
-        }
+        canvas.beginNow(w, h);
+        for (int i = 0; i < load; i++) canvas.fill(0, 0, w, h, 0x08FFFFFF);
         int columns = 8;
         float cell = Math.min(w, h) / (float) columns;
         for (int i = 0; i < shown.size(); i++) {
-            canvas.quad(material).texture(0, shown.get(i)).at((i % columns) * cell, (i / columns) * cell).size(cell - 2, cell - 2).color(0xFFFFFFFF).submit();
-            canvas.flush();
+            canvas.image(shown.get(i), (i % columns) * cell, (i / columns) * cell, cell - 2, cell - 2);
         }
+        canvas.end();
     }
 
     private String bytes() {
@@ -257,6 +247,5 @@ public class CgUploadStressScene implements InteractiveSceneLifecycle {
         CgTrace.setEnabled(CgGpuTrace.GPU, wasTracingGpu);
         for (CgTexture2D t : shown) t.delete();
         if (volume != null) volume.delete();
-        if (material != null) material.delete();
     }
 }
