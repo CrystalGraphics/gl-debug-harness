@@ -1,5 +1,7 @@
 package com.crystalgraphics.harness.scene.test;
 
+import java.nio.ByteBuffer;
+
 import com.crystalgraphics.api.canvas.CgCanvas;
 import com.crystalgraphics.api.canvas.CgCanvasFrame;
 import com.crystalgraphics.api.canvas.CgCanvasLayer;
@@ -24,7 +26,12 @@ import com.crystalgraphics.api.vector.CgStrokeCap;
 import com.crystalgraphics.api.vector.CgStroke;
 import com.crystalgraphics.api.vector.CgFillRule;
 import com.crystalgraphics.api.vector.svg.CgSvg;
+import com.crystalgraphics.api.texture.CgSampler;
 import com.crystalgraphics.gpu.resource.CgTexture2D;
+import com.crystalgraphics.gpu.resource.CgTexture2DArray;
+import com.crystalgraphics.gpu.resource.CgTextureDesc;
+import com.crystalgraphics.platform.gl.driver.GLC;
+import com.crystalgraphics.platform.rhi.format.CgFormat;
 import com.crystalgraphics.harness.FrameInfo;
 import com.crystalgraphics.harness.InteractiveSceneLifecycle;
 import com.crystalgraphics.harness.config.HarnessContext;
@@ -36,7 +43,8 @@ import com.crystalgraphics.frame.CgWorld;
 
 /**
  * The UI canvas, a station per feature on a HUD stage: fills, corners, borders, gradients, grids, shadows, opacity
- * and intensity, transforms, clips at depth, pixel snapping and paint order. Each station is labelled by its place:
+ * and intensity, transforms, clips at depth, pixel snapping and paint order, a 2D array's layers and a blend per box
+ * (each blend over the same grey, its pixels checked by {@code UI0/canvas_checks.py}). Each station is labelled by its place:
  * row by row, left to right, as {@link #STATIONS} lists them. P4.1's gate for the 2D canvas.
  */
 public final class CgUiCanvasScene implements InteractiveSceneLifecycle {
@@ -50,7 +58,8 @@ public final class CgUiCanvasScene implements InteractiveSceneLifecycle {
             "path fill", "path even-odd", "path gradient", "joins", "caps", "dashes", "trim", "hairline",
             "path turned", "path large", "cached", "uncached", "path circle", "box circle", "shared A", "shared B",
             "layer fade", "layer blur", "layer shadow", "layer matrix", "layer mask", "mask paint", "clip path",
-            "brush path", "nested", "glow", "svg shadow"};
+            "brush path", "nested", "glow", "svg shadow",
+            "array image", "array mask", "add", "multiply", "subtract", "blend mask"};
 
     private static final float CELL = 150f, PAD = 20f, SIZE = 110f;
     private static final int COLUMNS = 12;
@@ -91,6 +100,8 @@ public final class CgUiCanvasScene implements InteractiveSceneLifecycle {
 
     private CgRenderStage.Registration hud;
     private static CgTexture2D logo;
+    /** Four 8 x 8 layers: red, green, blue, and white opaque in its top half alone. */
+    private static CgTexture2DArray layers;
     private boolean running = true;
     private int turns;
 
@@ -119,6 +130,18 @@ public final class CgUiCanvasScene implements InteractiveSceneLifecycle {
     @Override
     public void init(HarnessContext ctx) {
         logo = CgTexture2D.create("crystalgraphics:textures/gui/logo.png");
+        layers = CgTexture2DArray.create("harness:ui-canvas-layers", CgTextureDesc.array(8, 8, 4, CgFormat.RGBA8_UNORM));
+        int[] colours = {0xFFFF0000, 0xFF00FF00, 0xFF0000FF, 0xFFFFFFFF};
+        for (int l = 0; l < 4; l++) {
+            ByteBuffer b = ByteBuffer.allocateDirect(8 * 8 * 4);
+            for (int i = 0; i < 64; i++) {
+                int c = colours[l];
+                // The canvas shows the first row written at the top: layer 3 is transparent below its fourth
+                int a = l == 3 && i / 8 >= 4 ? 0 : c >>> 24;
+                b.put((byte) (c >> 16)).put((byte) (c >> 8)).put((byte) c).put((byte) a);
+            }
+            layers.uploadLayerRegion(l, 0, 0, 8, 8, GLC.GL_RGBA, GLC.GL_UNSIGNED_BYTE, b.flip());
+        }
         CgFont font = CgFont.load(HarnessFontUtil.resolveFontPath(HarnessFontUtil.LATIN_FONT), CgFontStyle.REGULAR, 18);
         text = CgText.of("Wrapped text, Ag 18").font(font).size(18).maxWidth(SIZE);
         CgWorld client = CgWorld.client();
@@ -338,6 +361,26 @@ public final class CgUiCanvasScene implements InteractiveSceneLifecycle {
             }
             // A square with an feDropShadow under a circle without one: the shadow under the square alone
             case "svg shadow" -> c.svg(SHADOW_SVG, 0, 0, SIZE, SIZE);
+            case "array image" -> {
+                c.box(0, 0, SIZE / 2, SIZE).fill(CgBrush.texture(layers)).draw();
+                c.box(SIZE / 2, 0, SIZE / 2, SIZE).fill(CgBrush.texture(layers).layer(2)).draw();
+            }
+            case "array mask" -> {
+                c.fill(0, 0, SIZE, SIZE, 0xFF303030);
+                c.box(0, 0, SIZE, SIZE).mask(CgBrush.texture(layers).layer(3).sampler(CgSampler.NEAREST_CLAMP), 0xFFFFC040)
+                        .draw();
+            }
+            // Each blend of a box over the same grey: its centre is the blend's equation of the two
+            case "add", "multiply", "subtract", "blend mask" -> {
+                c.fill(0, 0, SIZE, SIZE, 0xFF808080);
+                CgBlendMode mode = switch (name) {
+                    case "add" -> CgBlendMode.ADDITIVE;
+                    case "multiply" -> CgBlendMode.MODULATE;
+                    case "subtract" -> CgBlendMode.SUBTRACT;
+                    default -> CgBlendMode.MASK;
+                };
+                c.box(20, 20, 70, 70).fill(mode == CgBlendMode.MASK ? 0x80FFFFFF : 0xFF404040).blend(mode).draw();
+            }
             case "box circle" -> c.box(0, 0, SIZE, SIZE).fill(0xFFFFFFFF).radius(SIZE / 2).draw();
             case "chunk", "frame", "text", "text draw", "text turned", "text chunk", "shared A", "shared B" -> {
                 // drawn after the grid: see chunkStation, frameStation and textStations
