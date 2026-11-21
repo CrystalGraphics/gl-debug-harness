@@ -1,6 +1,6 @@
 package com.crystalgraphics.harness.ui;
 
-import com.crystalgui.screen.CgUiScreen;
+import com.crystalgui.screen.UiScale;
 import com.crystalgraphics.harness.FrameInfo;
 import com.crystalgraphics.harness.InteractiveSceneLifecycle;
 import com.crystalgraphics.harness.config.HarnessContext;
@@ -100,7 +100,7 @@ public abstract class UiDocumentScene implements InteractiveSceneLifecycle, CgSy
 
     /** The scale at start, logical pixels to the window's. */
     protected float scale() {
-        return CgUiScreen.UI_SCALE;
+        return UiScale.desktop();
     }
 
     /** How the document runs: from the flags by default. {@code INLINE} for a scene that times its frame on this thread. */
