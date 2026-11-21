@@ -439,6 +439,10 @@ public final class CgUiCanvasScene implements InteractiveSceneLifecycle {
                 f.save().translate(p[0], p[1]);
                 scroller = f.movable();
                 f.box(0, 0, 60, 60).fill(0xFF20C0FF).radius(10).draw();
+                // A rounded clip under the node: moved by values, it must move with it
+                f.save().clip(0, 0, 30, 60, CgCornerRadii.of(6));
+                f.box(0, 0, 60, 60).fill(0xFFFFC040).draw();
+                f.restore();
                 f.restore();
                 sealed[0] = recorder.seal();
             }, "ui-canvas-recorder");
