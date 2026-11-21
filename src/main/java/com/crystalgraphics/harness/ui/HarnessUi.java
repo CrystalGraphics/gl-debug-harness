@@ -14,7 +14,7 @@ import com.crystalgraphics.platform.service.CgScreens;
 import com.crystalgraphics.render.stage.CgStageFrame;
 import com.crystalgui.desktop.Desktop;
 import com.crystalgui.desktop.app.ApplicationKind;
-import com.crystalgui.render.UiPresenter;
+import com.crystalgraphics.api.canvas.CgCanvasPresenter;
 import com.crystalgui.viewport.CgUiViewport;
 
 import javax.annotation.Nullable;
@@ -179,7 +179,7 @@ public final class HarnessUi implements CgSystemInput.Keyboard, CgSystemInput.Mo
      * Runs {@code paint} once, at the next frame's desktop and in place of it, with that frame's {@code SCREEN} firing
      * and the desktop's presenter. For a probe presenting a frame itself. @see CgUiScreen#replaceNextPaint
      */
-    public void replaceNextFrame(BiConsumer<CgStageFrame, UiPresenter> paint) {
+    public void replaceNextFrame(BiConsumer<CgStageFrame, CgCanvasPresenter> paint) {
         CgUiScreen.replaceNextPaint(paint);
     }
 
