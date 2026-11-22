@@ -3,6 +3,8 @@ package com.crystalgraphics.platform;
 import com.crystalgraphics.mc.render.CgHostPictures;
 import com.crystalgraphics.mc.render.CgStandInPictures;
 import com.crystalgraphics.mc.render.item.CgItemIcons;
+import com.crystalgraphics.mc.render.tooltip.CgTooltips;
+import com.crystalgraphics.mc.render.tooltip.CgStandInTooltips;
 import com.crystalgraphics.mc.render.item.CgStandInItemIcons;
 import com.crystalgraphics.render.CgDepthConvention;
 import com.crystalgraphics.platform.gl.driver.CgGLDriver;
@@ -112,6 +114,7 @@ public final class PlatformServiceHarness implements CgPlatformService {
         // -Dcrystalgraphics.pictures.twoClears=true: drawn over black and white, as a GUI that writes alpha raw
         CgPlatform.provide(CgHostPictures.HOST, new CgStandInPictures(Boolean.getBoolean("crystalgraphics.pictures.twoClears")));
         CgPlatform.provide(CgItemIcons.HOST, new CgStandInItemIcons());
+        CgPlatform.provide(CgTooltips.HOST, new CgStandInTooltips());
         // No resource packs: CgIO reads the classpath and the asset roots
         // Always a client: the graphics start's GL-free work begins beside the rest of the harness's start
         CgEngineLifecycle.clientStarting();
