@@ -11,6 +11,7 @@ import javax.imageio.ImageIO;
 
 import com.crystalgraphics.api.canvas.CgCanvas;
 import com.crystalgraphics.api.canvas.CgKeptLayer;
+import com.crystalgraphics.api.canvas.CgPicture;
 import com.crystalgraphics.api.paint.effect.CgBackdropFilter;
 import com.crystalgraphics.gpu.resource.CgFrameRing;
 import com.crystalgraphics.harness.FrameInfo;
@@ -28,8 +29,9 @@ import com.crystalgraphics.render.stage.CgRenderStage;
 
 /**
  * Kept layers frame by frame: drawn whole, held (no pass reaches its texture), drawn under damage (every pass cut to
- * the damage, and the picture the same as one drawn whole), moved (held, the picture moved), its thumbnail, glass flat
- * inside it, and freed when idle. P4.1's UI9 gate.
+ * the damage, and the picture the same as one drawn whole), moved (held, the picture moved), a picture drawn inside
+ * it moving (walked again, damaged only there), its thumbnail, glass flat inside it, and freed when idle. P4.1's UI9
+ * gate; the picture step is P4.2's NR2.
  *
  * <p>Prints {@code [ui-kept] PASS} or {@code FAIL}; on Vulkan a validation error fails it.</p>
  */
@@ -41,6 +43,8 @@ public class CgUiKeptTestScene implements HarnessSceneLifecycle {
     private final CgKeptLayer window = new CgKeptLayer();
     private final CgKeptLayer child = new CgKeptLayer();
     private final CgKeptLayer.Placement caret = new CgKeptLayer.Placement();
+    /** A picture drawn in the window whose version the scene moves: an animated icon, as a kept layer sees one. */
+    private final Ticking ticking = new Ticking();
 
     /** What the passes of the frame just drawn did to the window's texture: their count and damage rects. */
     private int windowPasses;
@@ -79,6 +83,22 @@ public class CgUiKeptTestScene implements HarnessSceneLifecycle {
         draw(ctx, 37f, 2L, 30, false, "moved.png");
         if (walked) failures.add("a kept layer moved by translation was drawn again");
         compare(ctx, "whole.png", "moved.png", 37, 0, "moved", failures);
+
+        // A picture drawn in it: held while its version stands; walked again, damaged only where it lies, once it moves
+        draw(ctx, 0f, 2L, 30, false, null);
+        if (walked) failures.add("held with its picture unchanged, it walked");
+        ticking.version++;
+        draw(ctx, 0f, 2L, 30, false, null);
+        int pictureDamage = 0;
+        for (int[] d : damages) pictureDamage = Math.max(pictureDamage, d[2] * d[3]);
+        System.out.println("[ui-kept] its picture moved: walked " + walked + ", " + windowPasses + " passes, the largest "
+                + "damage " + pictureDamage + " px");
+        // Cut, never drawn whole; the caret, placed every walk, damages its own place in the same rect
+        int whole = window.pictureWidth() * window.pictureHeight();
+        if (!walked || windowPasses == 0 || damages.size() != windowPasses || pictureDamage == 0 || pictureDamage >= whole) {
+            failures.add("a picture's version moving did not walk it again damaged only where the picture lies: walked "
+                    + walked + ", " + damages.size() + " of " + windowPasses + " passes cut, " + pictureDamage + " px");
+        }
 
         draw(ctx, 0f, 2L, 30, true, "thumbnail.png");
         checkThumbnail(ctx, failures);
@@ -131,6 +151,23 @@ public class CgUiKeptTestScene implements HarnessSceneLifecycle {
             if (inner.draws()) c.fill(X + 120, Y + 60, 60, 40, 0xFF40C060);
         }
         c.box(X + 100, Y + 10, 90, 40).radius(6).backdropFilter(CgBackdropFilter.ACRYLIC).draw();
+        c.picture(ticking, X + 150, Y + 100, 16, 16);
+    }
+
+    /** Shows nothing; its version is the scene's to move. */
+    private static final class Ticking implements CgPicture {
+        long version;
+
+        @Override
+        @Nullable
+        public CgPicture.Image image(int deviceWidth, int deviceHeight, float scale) {
+            return null;
+        }
+
+        @Override
+        public long version() {
+            return version;
+        }
     }
 
     /** The window's texture's passes in the frame just recorded, and their damage. */
@@ -202,7 +239,7 @@ public class CgUiKeptTestScene implements HarnessSceneLifecycle {
             for (String failure : failures) System.out.println("[ui-kept] FAIL on " + on + ": " + failure);
         } else {
             System.out.println("[ui-kept] PASS on " + on + ": held executes nothing; damage cut and exact; moved held;"
-                    + " thumbnail, flat glass, idle sweep");
+                    + " a picture's moved version walks it again there only; thumbnail, flat glass, idle sweep");
         }
     }
 
