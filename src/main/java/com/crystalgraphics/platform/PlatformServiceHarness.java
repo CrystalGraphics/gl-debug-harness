@@ -9,6 +9,8 @@ import com.crystalgraphics.mc.render.block.CgBlockPictures;
 import com.crystalgraphics.mc.render.block.CgStandInBlockPictures;
 import com.crystalgraphics.mc.render.entity.CgEntityPictures;
 import com.crystalgraphics.mc.render.entity.CgStandInEntityPictures;
+import com.crystalgraphics.mc.render.world.CgPocketLevel;
+import com.crystalgraphics.mc.render.world.CgStandInPocketLevels;
 import com.crystalgraphics.mc.render.item.CgStandInItemIcons;
 import com.crystalgraphics.render.CgDepthConvention;
 import com.crystalgraphics.platform.gl.driver.CgGLDriver;
@@ -121,6 +123,7 @@ public final class PlatformServiceHarness implements CgPlatformService {
         CgPlatform.provide(CgTooltips.HOST, new CgStandInTooltips());
         CgPlatform.provide(CgEntityPictures.HOST, new CgStandInEntityPictures());
         CgPlatform.provide(CgBlockPictures.HOST, new CgStandInBlockPictures());
+        CgPlatform.provide(CgPocketLevel.HOST, new CgStandInPocketLevels());
         // No resource packs: CgIO reads the classpath and the asset roots
         // Always a client: the graphics start's GL-free work begins beside the rest of the harness's start
         CgEngineLifecycle.clientStarting();
