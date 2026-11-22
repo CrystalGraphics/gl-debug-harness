@@ -1,5 +1,7 @@
 package com.crystalgraphics.platform;
 
+import com.crystalgraphics.mc.render.CgHostPictures;
+import com.crystalgraphics.mc.render.CgStandInPictures;
 import com.crystalgraphics.render.CgDepthConvention;
 import com.crystalgraphics.platform.gl.driver.CgGLDriver;
 import com.crystalgraphics.platform.gl.driver.GLC;
@@ -104,6 +106,9 @@ public final class PlatformServiceHarness implements CgPlatformService {
         CgDepthConvention.world(true);
         CgPlatform.provide(CgInput.HOST, new InputGlfw(HarnessWindow::handle));
         CgPlatform.provide(CgClipboard.HOST, new ClipboardGlfw(HarnessWindow::handle));
+        // No Minecraft: pictures draw with the engine's own canvas, so everything above the draw point runs as in game
+        // -Dcrystalgraphics.pictures.twoClears=true: drawn over black and white, as a GUI that writes alpha raw
+        CgPlatform.provide(CgHostPictures.HOST, new CgStandInPictures(Boolean.getBoolean("crystalgraphics.pictures.twoClears")));
         // No resource packs: CgIO reads the classpath and the asset roots
         // Always a client: the graphics start's GL-free work begins beside the rest of the harness's start
         CgEngineLifecycle.clientStarting();

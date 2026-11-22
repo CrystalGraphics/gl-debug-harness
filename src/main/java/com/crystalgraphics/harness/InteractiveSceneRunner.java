@@ -15,6 +15,7 @@ import com.crystalgraphics.lifecycle.CgGraphicsLifecycle;
 import com.crystalgraphics.loading.CgLoadingScreen;
 import com.crystalgraphics.loading.task.CgLoadPlan;
 import com.crystalgraphics.platform.input.CgInput;
+import com.crystalgraphics.mc.render.CgHostPictures;
 import com.crystalgraphics.platform.rhi.CgDeviceSection;
 import com.crystalgraphics.platform.PlatformServiceHarness;
 import com.crystalgraphics.trace.CgTrace;
@@ -457,6 +458,9 @@ public final class InteractiveSceneRunner implements CaptureCallback {
             // profiler.
             long frameStartNanos = System.nanoTime();
 
+            // The draw point, before the frame's section as a game's host has it at its GUI firings' head: pictures
+            // shown last frame are drawn now
+            CgHostPictures.drawPoint();
             // THE FRAME IS ONE HOST SECTION: the harness is the host, as Minecraft's paint host brackets the UI's whole
             // frame. The lifecycle's own brackets nest inside.
             CgDeviceSection.begin();
