@@ -176,7 +176,7 @@ public abstract class UiDocumentScene implements InteractiveSceneLifecycle, CgSy
             afterFrame(context, lastFrame);
         });
         viewport.run(() -> {
-            document.boxes().setUiScale(scale());
+            document.styles().setZoom(scale(), 1f);
             StyleEngine styles = document.styles();
             if (!bare()) HarnessThemes.install(styles, theme());
             style(styles);
@@ -235,7 +235,7 @@ public abstract class UiDocumentScene implements InteractiveSceneLifecycle, CgSy
 
     private boolean zoom(CgSystemInput.Keyboard.Event event) {
         if (!event.pressed() || !ctrlDown()) return false;
-        float now = document.boxes().uiScale();
+        float now = document.styles().layoutZoom();
         float next = switch (event.key()) {
             case CgKeyCodes.KEY_EQUALS -> Math.min(MAX_SCALE, now + ZOOM_STEP);
             case CgKeyCodes.KEY_MINUS -> Math.max(MIN_SCALE, now - ZOOM_STEP);
@@ -243,7 +243,8 @@ public abstract class UiDocumentScene implements InteractiveSceneLifecycle, CgSy
             default -> -1f;
         };
         if (next < 0f) return false;
-        document.boxes().setUiScale(next);
+        // A page zoom over the scene's own scale, as a browser's over the screen's
+        document.styles().setZoom(scale(), next / scale());
         return true;
     }
 
