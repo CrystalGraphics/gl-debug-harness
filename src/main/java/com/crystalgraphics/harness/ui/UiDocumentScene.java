@@ -5,6 +5,8 @@ import com.crystalgraphics.harness.FrameInfo;
 import com.crystalgraphics.harness.InteractiveSceneLifecycle;
 import com.crystalgraphics.harness.config.HarnessContext;
 import com.crystalgraphics.platform.input.CgInput;
+import com.crystalgraphics.trace.CgTrace;
+import com.crystalgraphics.util.trace.CgChannels;
 import com.crystalgraphics.platform.input.CgKeyCodes;
 import com.crystalgraphics.platform.input.CgSystemInput;
 import com.crystalgui.render.CgUiPaintContext;
@@ -65,6 +67,13 @@ import javax.annotation.Nullable;
 public abstract class UiDocumentScene implements InteractiveSceneLifecycle, CgSystemInput.Keyboard, CgSystemInput.Mouse {
 
     private static final float MIN_SCALE = 0.5f, MAX_SCALE = 4f, ZOOM_STEP = 0.25f;
+
+    /**
+     * {@code -Dcrystalgraphics.harness.zoomEvery=<frames>}: steps the page zoom up every that many frames, back to the
+     * scene's scale past the top, each step marked {@code harness.zoom}. A profiling workload: each step lays out and
+     * draws text at sizes no glyph cache holds. 0, the default, never zooms.
+     */
+    private static final int ZOOM_EVERY = Integer.getInteger("crystalgraphics.harness.zoomEvery", 0);
 
     private UIDocument document;
     private CgUiViewport viewport;
@@ -192,6 +201,13 @@ public abstract class UiDocumentScene implements InteractiveSceneLifecycle, CgSy
     public final void render(HarnessContext ctx, FrameInfo frame) {
         context = ctx;
         lastFrame = frame;
+        if (ZOOM_EVERY > 0 && frame.getFrameNumber() > 0 && frame.getFrameNumber() % ZOOM_EVERY == 0) {
+            viewport.run(() -> {
+                float now = document.styles().layoutZoom(), next = now + ZOOM_STEP > MAX_SCALE ? scale() : now + ZOOM_STEP;
+                CgTrace.marker(CgChannels.TEXT, "harness.zoom", Math.round(next * 100f) + "%");
+                document.styles().setZoom(scale(), next / scale());
+            });
+        }
         tick(ctx, frame);
     }
 
