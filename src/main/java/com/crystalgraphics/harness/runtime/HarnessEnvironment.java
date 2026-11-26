@@ -22,6 +22,7 @@ import org.joml.Matrix4fc;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import com.crystalgraphics.mc.entity.CgStandInEntities;
 import com.crystalgraphics.platform.CgPlatform;
 import com.crystalgraphics.platform.rhi.format.CgFormat;
 import com.crystalgraphics.platform.world.CgLevels;
@@ -74,6 +75,8 @@ public final class HarnessEnvironment {
     private CgMesh sky, floor;
     private CgMaterialInstance skyMaterial, floorMaterial;
     private boolean enabled, night, submitted, providedWorld;
+    /** The levels it replaced while it provides its world: put back as it stops. */
+    private CgLevels.Host replaced;
     private float nightMix;
     /** Whether the world stages hold this mix's daylight. */
     private boolean daylightSet;
@@ -99,10 +102,14 @@ public final class HarnessEnvironment {
         CgLevels.Host levels = CgPlatform.get(CgLevels.HOST);
         if (enabled && levels.clientWorld() == CgWorldQuery.NONE) {
             // The scene's entities kept, the blocks the harness's
-            CgPlatform.provide(CgLevels.HOST, CgLevels.single(new HarnessFlatWorld(0, 15), levels.clientEntities()));
+            // The stand-in entities' answers kept, for the entity pictures
+            replaced = levels;
+            CgPlatform.provide(CgLevels.HOST, CgStandInEntities.levels(
+                    CgLevels.single(new HarnessFlatWorld(0, 15), levels.clientEntities())));
             providedWorld = true;
         } else if (!enabled && providedWorld) {
-            CgPlatform.provide(CgLevels.HOST, null);
+            CgPlatform.provide(CgLevels.HOST, replaced);
+            replaced = null;
             providedWorld = false;
         }
     }

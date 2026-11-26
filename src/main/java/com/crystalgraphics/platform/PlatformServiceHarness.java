@@ -1,8 +1,9 @@
 package com.crystalgraphics.platform;
 
 import com.crystalgraphics.mc.render.CgHostPictures;
-import com.crystalgraphics.mc.entity.CgHostEntities;
+import com.crystalgraphics.mc.entity.CgClientEntities;
 import com.crystalgraphics.mc.entity.CgStandInEntities;
+import com.crystalgraphics.platform.world.CgLevels;
 import com.crystalgraphics.mc.render.CgStandInPictures;
 import com.crystalgraphics.mc.render.item.CgItemIcons;
 import com.crystalgraphics.mc.render.tooltip.CgTooltips;
@@ -123,7 +124,8 @@ public final class PlatformServiceHarness implements CgPlatformService {
         CgPlatform.provide(CgHostPictures.HOST, new CgStandInPictures(Boolean.getBoolean("crystalgraphics.pictures.twoClears")));
         CgPlatform.provide(CgItemIcons.HOST, new CgStandInItemIcons());
         CgPlatform.provide(CgTooltips.HOST, new CgStandInTooltips());
-        CgPlatform.provide(CgHostEntities.HOST, new CgStandInEntities());
+        CgPlatform.provide(CgClientEntities.HOST, new CgStandInEntities());
+        CgPlatform.provide(CgLevels.HOST, CgStandInEntities.levels(CgLevels.Host.NONE));
         CgPlatform.provide(CgEntityPictures.HOST, new CgStandInEntityPictures());
         CgPlatform.provide(CgBlockPictures.HOST, new CgStandInBlockPictures());
         CgPlatform.provide(CgPocketLevel.HOST, new CgStandInPocketLevels());
