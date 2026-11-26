@@ -332,5 +332,10 @@ public final class HarnessUi implements CgSystemInput.Keyboard, CgSystemInput.Mo
         @Override
         public void openChat() {
         }
+
+        /** No world, so no inventory. */
+        @Override
+        public void openInventory() {
+        }
     }
 }
