@@ -13,7 +13,7 @@ import com.crystalgraphics.platform.service.CgGameThreads;
 import com.crystalgraphics.platform.service.CgScreens;
 import com.crystalgraphics.render.stage.CgStageFrame;
 import com.crystalgui.desktop.Desktop;
-import com.crystalgui.desktop.app.ApplicationKind;
+import com.crystalgui.application.ApplicationKind;
 import com.crystalgraphics.api.canvas.CgCanvasPresenter;
 import com.crystalgui.viewport.CgUiViewport;
 
@@ -110,7 +110,7 @@ public final class HarnessUi implements CgSystemInput.Keyboard, CgSystemInput.Mo
         CgUiScreen.run(() -> {
             Desktop desktop = CgUiScreen.desktop();
             if (desktop.applications().byId(kind.id()) == null) desktop.applications().install(kind);
-            desktop.applications().activateOrLaunch(kind, CgUiScreen.workspace());
+            desktop.applicationHost().activateOrLaunch(kind, CgUiScreen.workspace());
         });
     }
 

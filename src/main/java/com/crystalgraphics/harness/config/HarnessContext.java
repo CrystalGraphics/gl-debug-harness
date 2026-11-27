@@ -277,7 +277,7 @@ public final class HarnessContext {
      * none of them spells a path.</p>
      *
      * <pre>{@code
-     * desktop.useStorage(ctx.installation());
+     * desktop.runtime().useStorage(ctx.installation());
      * desktop.persistAs("my-scene");
      * }</pre>
      */
