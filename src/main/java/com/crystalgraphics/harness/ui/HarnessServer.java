@@ -10,7 +10,6 @@ import com.crystalgui.core.trace.UiTrace;
 import com.crystalgui.fs.server.WorkspaceActor;
 import com.crystalgui.fs.server.WorkspaceHost;
 import com.crystalgui.fs.server.WorkspacePermission;
-import com.crystalgui.net.window.WindowProtocol;
 import com.crystalgui.language.java.JavaLanguage;
 import com.crystalgui.language.js.JsLanguage;
 import com.crystalgui.language.run.ScriptPolicy;
@@ -82,7 +81,6 @@ public final class HarnessServer {
         workspace.contribute();
         // CgUiCommonLifecycle.onInit, by hand: preInit mounts every asset root, which the scenes that scan a kit
         // themselves then register a second time.
-        WindowProtocol.register();
         MachineExample.registerServer();
         // After the contributions, which bind to the connections opened after them
         CgNetwork.install(new Loopback(), player -> player == PLAYER ? PLAYER_ID : null);
