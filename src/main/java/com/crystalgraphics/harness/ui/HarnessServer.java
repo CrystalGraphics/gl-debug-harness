@@ -1,7 +1,7 @@
 package com.crystalgraphics.harness.ui;
 
 import com.crystalgraphics.lifecycle.CgEngineLifecycle;
-import com.crystalgui.app.machine.MachineExample;
+import com.crystalgui.CrystalGuiPlugins;
 import com.crystalgui.core.storage.CrystalGuiStorage;
 import com.crystalgraphics.net.CgNetwork;
 import com.crystalgraphics.platform.service.CgNetworkChannel;
@@ -81,7 +81,7 @@ public final class HarnessServer {
         workspace.contribute();
         // CgUiCommonLifecycle.onInit, by hand: preInit mounts every asset root, which the scenes that scan a kit
         // themselves then register a second time.
-        MachineExample.registerServer();
+        CrystalGuiPlugins.serveApplications();
         // After the contributions, which bind to the connections opened after them
         CgNetwork.install(new Loopback(), player -> player == PLAYER ? PLAYER_ID : null);
         CgNetwork.playerJoined(PLAYER_ID, "harness", () -> PLAYER);
