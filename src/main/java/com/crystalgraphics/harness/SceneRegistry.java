@@ -608,7 +608,7 @@ public final class SceneRegistry {
 
         reg.register(
             SceneDescriptor.builder("ui-kept").checksPixels()
-                .description("Kept layers: held executes nothing, damage cut and exact, moved held, thumbnail, flat glass, idle sweep")
+                .description("Kept layers: held executes nothing, damage cut and exact, moved held, thumbnail, idle sweep; glass in one")
                 .lifecycleMode(SceneDescriptor.LifecycleMode.MANAGED)
                 .category(SceneDescriptor.Category.SCENE)
                 .needsFbo(true)
