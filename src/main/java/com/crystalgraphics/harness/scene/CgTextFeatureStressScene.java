@@ -223,18 +223,18 @@ public class CgTextFeatureStressScene implements InteractiveSceneLifecycle {
     private static CgStyledText syntheticStyled(int i) {
         String text = latinText(i);
         List<CgStyleSpan> spans = new ArrayList<>();
-        spans.add(new CgStyleSpan(0, 5, true, false, Set.of(), 0xFFFFFFFF, null, 0f, 0));
-        spans.add(new CgStyleSpan(5, 10, false, true, Set.of(), 0xFFFFFFFF, null, 0f, 0));
-        spans.add(new CgStyleSpan(10, text.length(), true, true, Set.of(), 0xFFFFFFFF, null, 0f, 0));
+        spans.add(new CgStyleSpan(0, 5, CgStyleSpan.BOLD_WEIGHT, false, 0f, Set.of(), 0xFFFFFFFF, null, 0f, 0));
+        spans.add(new CgStyleSpan(5, 10, CgStyleSpan.NORMAL_WEIGHT, true, 0f, Set.of(), 0xFFFFFFFF, null, 0f, 0));
+        spans.add(new CgStyleSpan(10, text.length(), CgStyleSpan.BOLD_WEIGHT, true, 0f, Set.of(), 0xFFFFFFFF, null, 0f, 0));
         return new CgStyledText(text, spans);
     }
 
     private static CgStyledText decorated(int i) {
         String text = latinText(i);
         List<CgStyleSpan> spans = new ArrayList<>();
-        spans.add(new CgStyleSpan(0, 8, false, false,
+        spans.add(new CgStyleSpan(0, 8, CgStyleSpan.NORMAL_WEIGHT, false, 0f,
                 Set.of(CgTextDecoration.UNDERLINE), 0xFFFFFFFF, null, 0f,0));
-        spans.add(new CgStyleSpan(8, text.length(), false, false,
+        spans.add(new CgStyleSpan(8, text.length(), CgStyleSpan.NORMAL_WEIGHT, false, 0f,
                 Set.of(CgTextDecoration.STRIKETHROUGH), 0xFFFFFFFF, null, 0f,0));
         return new CgStyledText(text, spans);
     }
