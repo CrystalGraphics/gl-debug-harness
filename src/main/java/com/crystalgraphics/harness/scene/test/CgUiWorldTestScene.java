@@ -25,7 +25,7 @@ import com.crystalgraphics.render.debug.CgDebugDraw;
 import com.crystalgraphics.render.scene.CgScene;
 import com.crystalgraphics.render.scene.component.CgPrimitiveComponent;
 import com.crystalgraphics.render.scene.component.CgQuadComponent;
-import com.crystalgraphics.text.style.CgTextLayer;
+import com.crystalgraphics.api.paint.effect.CgEffect;
 import com.crystalgraphics.text.style.CgTextStyle;
 import com.crystalgraphics.widget.CgUserWidget;
 import com.crystalgraphics.widget.CgWidget;
@@ -87,8 +87,8 @@ public final class CgUiWorldTestScene implements InteractiveSceneLifecycle {
      */
     private void widget(CgScene scene) {
         CgTextStyle label = CgTextStyle.builder("harness:ui_world_label").font(HarnessFontUtil.LATIN_FONT).size(24f)
-                .layer(CgTextLayer.outline("outline").width(4f).paint(0xFF000000))
-                .layer(CgTextLayer.fill("fill").paint(0xFFFFFFFF)).build();
+                .effect(CgEffect.stroke("outline").width(4f).paint(0xFF000000))
+                .effect(CgEffect.fill("fill").paint(0xFFFFFFFF)).build();
         board = CgWidgetTree.of(CgWidget.canvas("Root")
                 .child(CgWidget.border("Panel")
                         .slot(CgWidgetSlot.builder().anchors(0f, 0f).offsets(0f, 0f, 400f, 120f).build())

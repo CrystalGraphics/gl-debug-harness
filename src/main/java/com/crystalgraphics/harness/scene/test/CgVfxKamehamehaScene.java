@@ -13,7 +13,7 @@ import com.crystalgraphics.harness.config.HarnessContext;
 import com.crystalgraphics.harness.util.HarnessFontUtil;
 import com.crystalgraphics.platform.input.CgKeyCodes;
 import com.crystalgraphics.platform.input.CgSystemInput;
-import com.crystalgraphics.text.style.CgTextLayer;
+import com.crystalgraphics.api.paint.effect.CgEffect;
 import com.crystalgraphics.text.style.CgTextStyle;
 import com.crystalgraphics.vfx.CgVfxSystem;
 import com.crystalgraphics.vfx.system.CgVfxSystemInstance;
@@ -53,8 +53,8 @@ public final class CgVfxKamehamehaScene implements InteractiveSceneLifecycle, Cg
     private static final float HEIGHT = 1.5f, LABEL = 4.5f;
     /** White, outlined 0.06 em in black: at 75 pt, 100 px, a width of 6. */
     private static final CgTextStyle LABEL_STYLE = CgTextStyle.builder("harness:station_label").size(75f)
-            .layer(CgTextLayer.outline("outline").width(6f).paint(0xFF000000))
-            .layer(CgTextLayer.fill("fill")).build();
+            .effect(CgEffect.stroke("outline").width(6f).paint(0xFF000000))
+            .effect(CgEffect.fill("fill")).build();
 
     /** One system of the battle path: what it is, and where and when the game plays it. */
     private record Station(String title, String beat, String id) {

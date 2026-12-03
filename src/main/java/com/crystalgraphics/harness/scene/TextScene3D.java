@@ -4,7 +4,7 @@ import com.crystalgraphics.api.font.*;
 import com.crystalgraphics.api.text.*;
 import com.crystalgraphics.text.cache.CgFontRegistry;
 import com.crystalgraphics.text.render.CgTextDraw;
-import com.crystalgraphics.text.style.CgTextLayer;
+import com.crystalgraphics.api.paint.effect.CgEffect;
 import com.crystalgraphics.text.style.CgTextStyle;
 import com.crystalgraphics.trace.CgTrace;
 import com.crystalgraphics.util.trace.CgChannels;
@@ -280,19 +280,19 @@ public class TextScene3D implements InteractiveSceneLifecycle, CgSystemInput.Key
     private static final CgTextStyle[] SHADOW_STYLES = {
             CgTextStyle.PLAIN,
             CgTextStyle.builder("harness:glow").size(75f)
-                    .layer(CgTextLayer.shadow("glow").blur(12f).paint(0xFF4FC3F7))
-                    .layer(CgTextLayer.fill("fill")).build(),
+                    .effect(CgEffect.outerGlow("glow").blur(12f).paint(0xFF4FC3F7))
+                    .effect(CgEffect.fill("fill")).build(),
             CgTextStyle.builder("harness:stroked_glow").size(75f)
-                    .layer(CgTextLayer.shadow("halo").blur(20f).spread(3f).paint(0xFF4FC3F7))
-                    .layer(CgTextLayer.shadow("rim").blur(5f).paint(0xFFFFFFFF))
-                    .layer(CgTextLayer.outline("outline").width(4f).paint(0xFF0B5D8F))
-                    .layer(CgTextLayer.fill("fill")).build(),
+                    .effect(CgEffect.outerGlow("halo").blur(20f).spread(3f).paint(0xFF4FC3F7))
+                    .effect(CgEffect.outerGlow("rim").blur(5f).paint(0xFFFFFFFF))
+                    .effect(CgEffect.stroke("outline").width(4f).paint(0xFF0B5D8F))
+                    .effect(CgEffect.fill("fill")).build(),
             CgTextStyle.builder("harness:drop").size(75f)
-                    .layer(CgTextLayer.shadow("drop").offset(6f, 6f).blur(4f).paint(0xCC000000))
-                    .layer(CgTextLayer.fill("fill")).build(),
+                    .effect(CgEffect.dropShadow("drop").offset(6f, 6f).blur(4f).paint(0xCC000000))
+                    .effect(CgEffect.fill("fill")).build(),
             CgTextStyle.builder("harness:inset").size(75f)
-                    .layer(CgTextLayer.fill("fill"))
-                    .layer(CgTextLayer.shadow("inset").offset(5f, 5f).blur(3f).inset(true).paint(0xD9000000)).build(),
+                    .effect(CgEffect.fill("fill"))
+                    .effect(CgEffect.innerShadow("inset").offset(5f, 5f).blur(3f).paint(0xD9000000)).build(),
     };
 
     /** This draw in the current shadow mode's style. */

@@ -8,7 +8,7 @@ import com.crystalgraphics.harness.FrameInfo;
 import com.crystalgraphics.harness.InteractiveSceneLifecycle;
 import com.crystalgraphics.harness.config.HarnessContext;
 import com.crystalgraphics.harness.util.HarnessFontUtil;
-import com.crystalgraphics.text.style.CgTextLayer;
+import com.crystalgraphics.api.paint.effect.CgEffect;
 import com.crystalgraphics.text.style.CgTextStyle;
 
 /**
@@ -30,9 +30,9 @@ public final class CgWorldLabelsScene implements InteractiveSceneLifecycle {
      * shadow sits 3 px down and right with a sigma of 2.
      */
     private static final CgTextStyle LABEL = CgTextStyle.builder("harness:world_label").size(48f * 72f / 96f)
-            .layer(CgTextLayer.shadow("drop").offset(3f, 3f).blur(2f).paint(0xC0000000))
-            .layer(CgTextLayer.outline("outline").width(0.08f * 48f).paint(0xFF000000))
-            .layer(CgTextLayer.fill("fill")).build();
+            .effect(CgEffect.dropShadow("drop").offset(3f, 3f).blur(2f).paint(0xC0000000))
+            .effect(CgEffect.stroke("outline").width(0.08f * 48f).paint(0xFF000000))
+            .effect(CgEffect.fill("fill")).build();
 
     private final CgTextComponent[] labels = new CgTextComponent[COUNT];
     private CgFont font;

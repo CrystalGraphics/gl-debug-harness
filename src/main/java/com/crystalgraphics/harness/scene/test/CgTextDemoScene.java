@@ -66,12 +66,12 @@ public final class CgTextDemoScene implements InteractiveSceneLifecycle {
         if (registry.entry(CgLookKinds.TEXT_STYLE, CRITICAL) != null) return;
         for (File root : CgIO.overrideRoots()) {
             Path assets = root.toPath().resolve("assets/crystalgraphics");
-            if (Files.isDirectory(assets.resolve("text_styles"))) {
+            if (Files.isDirectory(assets.resolve("ui/text_styles"))) {
                 registry.scan("crystalgraphics", assets, CgAssetSource.DEV);
                 return;
             }
         }
-        throw new IllegalStateException("text-demo: no source folder holds assets/crystalgraphics/text_styles");
+        throw new IllegalStateException("text-demo: no source folder holds assets/crystalgraphics/ui/text_styles");
     }
 
     @Override

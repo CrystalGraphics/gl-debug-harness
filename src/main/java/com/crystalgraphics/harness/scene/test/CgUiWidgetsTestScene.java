@@ -17,7 +17,7 @@ import com.crystalgraphics.harness.util.HarnessFontUtil;
 import com.crystalgraphics.render.stage.CgRenderStage;
 import com.crystalgraphics.sequence.CgSequencer;
 import com.crystalgraphics.sequence.definition.CgSequenceDefinition;
-import com.crystalgraphics.text.style.CgTextLayer;
+import com.crystalgraphics.api.paint.effect.CgEffect;
 import com.crystalgraphics.text.style.CgTextStyle;
 import com.crystalgraphics.widget.CgUserWidget;
 import com.crystalgraphics.widget.CgWidget;
@@ -42,8 +42,8 @@ public class CgUiWidgetsTestScene implements InteractiveSceneLifecycle {
 
     private static final CgTextStyle LABEL = CgTextStyle.builder("harness:ui_widgets_label")
             .font(HarnessFontUtil.LATIN_FONT).size(24f)
-            .layer(CgTextLayer.outline("outline").width(4f).paint(0xFF000000))
-            .layer(CgTextLayer.fill("fill").paint(0xFFFFFFFF))
+            .effect(CgEffect.stroke("outline").width(4f).paint(0xFF000000))
+            .effect(CgEffect.fill("fill").paint(0xFFFFFFFF))
             .build();
 
     /** Over a second the banner turns from -6.5 to 0 degrees and fades in. */
