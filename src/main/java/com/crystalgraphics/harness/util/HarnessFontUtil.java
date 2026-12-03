@@ -10,7 +10,7 @@ public final class HarnessFontUtil {
     public static final String ARABIC_FONT = resolveFontPath("../CrystalGraphics/core/src/test/resources/fonts/IBMPlexSansArabic-Regular.ttf");
     public static final String JAPANESE_FONT = resolveFontPath("../CrystalGraphics/core/src/test/resources/fonts/MPLUS1p-Regular.ttf");
     public static final String LATIN_FONT = resolveFontPath("../CrystalGraphics/core/src/test/resources/fonts/IBMPlexSans-Regular.ttf");
-    public static final String MINECRAFT_FONT = resolveFontPath("../core/src/main/resources/assets/crystalgui/ui/fonts/Minecraft.otf");
+    public static final String MINECRAFT_FONT = resolveFontPath("../CrystalGraphics/core/src/main/resources/assets/crystalgraphics/ui/fonts/Minecraft.otf");
 
     /**
      * Resolves a font path from the given config, falling back to system font discovery.
