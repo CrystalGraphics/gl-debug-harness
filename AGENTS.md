@@ -61,7 +61,9 @@ compile. Scenes draw through the engine and `CgRHI`; a scene's verdict reads `De
   drawn in every mode and matched against direct draws, in a graph and through the world renderer, a draw of a command a
   record (`indirectEach`), and a draw of object records a kernel wrote (`objects()`); it must fail the same way with the barriers off. `--mode=material-buffer` is a material's: a kernel's records compacted on the GPU,
   each live one placed and coloured by a material's `Buffers { }` through one indirect draw, in a graph and through the
-  world renderer; it must fail the same way too. `--mode=raster-levels` is raster passes into mip levels: a chain drawn
+  world renderer; it must fail the same way too. `--mode=animated-pictures` is pictures playing: a GIF, an APNG, a
+  WebP and a streamed one through the canvas, a kept layer, a brush, materials and the world, and 1,000 quads each at
+  its own time, every pixel against the decoded frame; run it on `--rhi=gl` and `vulkan`. `--mode=raster-levels` is raster passes into mip levels: a chain drawn
   level by level in one texture, each level reading the one above through a level view, every texel checked against
   Java. `--mode=raster-layers` is raster passes into array layers: 2 to 5 layers of one array drawn each frame and
   summed through a `sampler2DArray`, every layer and the sum checked, the array on one storage throughout.

@@ -108,6 +108,7 @@ import com.crystalgraphics.harness.scene.test.CgTemporalAALabScene;
 import com.crystalgraphics.harness.scene.test.CgUpscaleLabScene;
 import com.crystalgraphics.harness.scene.test.CgTemporalAATestScene;
 import com.crystalgraphics.harness.scene.test.CgVelocityConformanceScene;
+import com.crystalgraphics.harness.scene.test.CgAnimatedPicturesScene;
 import com.crystalgraphics.harness.scene.test.CgMaterialBufferTestScene;
 import com.crystalgraphics.harness.scene.test.CgRasterLevelsTestScene;
 import com.crystalgraphics.harness.scene.test.CgComputeSeamTestScene;
@@ -671,6 +672,20 @@ public final class SceneRegistry {
                 .clearColor(0.05f, 0.05f, 0.07f, 1.0f)
                 .build(),
             () -> new CgUiWorldTestScene()
+        );
+
+        reg.register(
+            SceneDescriptor.builder("animated-pictures").checksPixels()
+                .description("A GIF, an APNG, a WebP and a streamed animation drawn by the canvas, a kept layer, a brush and a material, and 1,000 quads each at its own time; every pixel against the decoded frame")
+                .lifecycleMode(SceneDescriptor.LifecycleMode.INTERACTIVE)
+                .category(SceneDescriptor.Category.SCENE)
+                .needsFbo(false)
+                .needsDepthBuffer(false)
+                .defaultWidth(400)
+                .defaultHeight(320)
+                .clearColor(0.0f, 0.0f, 0.0f, 1.0f)
+                .build(),
+            () -> new CgAnimatedPicturesScene()
         );
 
         reg.register(
