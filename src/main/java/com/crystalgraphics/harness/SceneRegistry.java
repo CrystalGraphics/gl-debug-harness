@@ -110,6 +110,7 @@ import com.crystalgraphics.harness.scene.test.CgUpscaleLabScene;
 import com.crystalgraphics.harness.scene.test.CgTemporalAATestScene;
 import com.crystalgraphics.harness.scene.test.CgVelocityConformanceScene;
 import com.crystalgraphics.harness.scene.test.CgAnimatedPicturesScene;
+import com.crystalgraphics.harness.scene.test.CgBoxShadowScene;
 import com.crystalgraphics.harness.scene.test.CgMaterialBufferTestScene;
 import com.crystalgraphics.harness.scene.test.CgRasterLevelsTestScene;
 import com.crystalgraphics.harness.scene.test.CgComputeSeamTestScene;
@@ -687,6 +688,20 @@ public final class SceneRegistry {
                 .clearColor(0.0f, 0.0f, 0.0f, 1.0f)
                 .build(),
             () -> new CgAnimatedPicturesScene()
+        );
+
+        reg.register(
+            SceneDescriptor.builder("box-shadow").checksPixels()
+                .description("A canvas box's shadows, outer and inset, spread, elliptical corners and lists, every pixel against a Gaussian integrated on the CPU, and both CSS clips")
+                .lifecycleMode(SceneDescriptor.LifecycleMode.INTERACTIVE)
+                .category(SceneDescriptor.Category.SCENE)
+                .needsFbo(false)
+                .needsDepthBuffer(false)
+                .defaultWidth(1280)
+                .defaultHeight(960)
+                .clearColor(0.0f, 0.0f, 0.0f, 1.0f)
+                .build(),
+            () -> new CgBoxShadowScene()
         );
 
         reg.register(
