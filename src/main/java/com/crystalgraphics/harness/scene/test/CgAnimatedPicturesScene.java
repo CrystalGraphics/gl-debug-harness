@@ -2,6 +2,7 @@ package com.crystalgraphics.harness.scene.test;
 
 import com.crystalgraphics.api.canvas.CgCanvas;
 import com.crystalgraphics.api.canvas.CgKeptLayer;
+import com.crystalgraphics.api.canvas.CgPaintChunk;
 import com.crystalgraphics.api.material.CgMaterial;
 import com.crystalgraphics.api.material.CgMaterialInstance;
 import com.crystalgraphics.material.CgMaterialProxy;
@@ -24,6 +25,8 @@ import com.crystalgraphics.platform.PlatformServiceHarness;
 import com.crystalgraphics.platform.rhi.CgRHI;
 import com.crystalgraphics.render.CgFrameClock;
 import com.crystalgraphics.render.CgRenderer;
+import com.crystalgraphics.settings.CgGraphicsSettings;
+import com.crystalgraphics.variable.CgVar;
 import com.crystalgraphics.render.precache.CgPipelinePrecache;
 import com.crystalgraphics.gpu.resource.CgTexture2D;
 import com.crystalgraphics.render.view.CgView;
@@ -75,7 +78,7 @@ public class CgAnimatedPicturesScene implements InteractiveSceneLifecycle {
 
     private final CgImage[] pictures = new CgImage[FILES.length];
     private final CgMaterialInstance[] materials = new CgMaterialInstance[FILES.length];
-    private final CgKeptLayer kept = new CgKeptLayer();
+    private final CgKeptLayer kept = new CgKeptLayer(), outer = new CgKeptLayer(), inner = new CgKeptLayer();
     private final CgScene world = new CgScene();
     private final CgView view = CgView.of(world);
     private CgImage streamed;
@@ -127,6 +130,7 @@ public class CgAnimatedPicturesScene implements InteractiveSceneLifecycle {
             }
             checkFrames(ctx);
             checkStreamedRefusal();
+            checkPlayback(ctx);
             checkAllocation();
         } catch (Exception e) {
             failures.add(String.valueOf(e));
@@ -146,6 +150,102 @@ public class CgAnimatedPicturesScene implements InteractiveSceneLifecycle {
         } catch (IllegalStateException expected) {
             if (!expected.getMessage().contains("streams")) failures.add("refused as: " + expected.getMessage());
         }
+    }
+
+    /**
+     * A paused picture is kept by a kept layer and a paint chunk, and both redraw it on a seek, with the clock still;
+     * with animation turned off every drawing shows the first frame, the quads at their own times too.
+     */
+    private void checkPlayback(HarnessContext ctx) throws IOException {
+        HarnessTarget target = HarnessTarget.create(W, H, false);
+        target.bind();
+        CgCanvas canvas = new CgCanvas();
+        CgPaintChunk chunk = new CgPaintChunk();
+        CgImage picture = pictures[2];
+        int last = picture.timeline().count() - 1, a = 1, b = last;
+        clock(300);
+        try {
+            picture.playback().seek(startOf(picture, a));
+            picture.playback().pause();
+            // The seek was while playing, so it is at its time still: the clock has not moved
+            boolean replayed = playbackFrame(ctx, target, canvas, chunk, "paused", a);
+            if (replayed) failures.add("playback: a chunk replayed before it held anything");
+            clock(301);
+            if (!playbackFrame(ctx, target, canvas, chunk, "held", a)) failures.add("playback: a held picture was not kept");
+
+            picture.playback().seek(startOf(picture, b));
+            if (playbackFrame(ctx, target, canvas, chunk, "sought", b)) failures.add("playback: a chunk replayed past a seek");
+
+            CgGraphicsSettings.ANIMATE_PICTURES.var().set(CgVar.Source.CONSOLE, false);
+            if (playbackFrame(ctx, target, canvas, chunk, "off", 0)) failures.add("playback: a chunk replayed past the setting");
+            BufferedImage off = ImageIO.read(new File(ctx.getOutputDir(), "animated-pictures-playback-off.png"));
+            CgImageFrames frames = picture.frames();
+            expect(off, "material, animation off", COLUMN[2], MATERIAL_ROW, frames, 0, 1f);
+            int texel = 12 * frames.width() + 16;
+            ByteBuffer px = frames.pixels(0);
+            int first = (px.get(texel * 4) & 0xFF) << 16 | (px.get(texel * 4 + 1) & 0xFF) << 8 | px.get(texel * 4 + 2) & 0xFF;
+            for (int q = 0; q < QUADS; q++) {
+                int got = off.getRGB(q % PER_ROW * 5 + 2, QUAD_ROW + q / PER_ROW * 5 + 2) & 0xFFFFFF;
+                if (!near(got, first, 1)) {
+                    failures.add("playback: quad " + q + " moved with animation off: " + hex(got));
+                    break;
+                }
+            }
+
+            CgGraphicsSettings.ANIMATE_PICTURES.var().clear(CgVar.Source.CONSOLE);
+            playbackFrame(ctx, target, canvas, chunk, "on", b);
+            picture.playback().play();
+            playbackFrame(ctx, target, canvas, chunk, "playing", b);
+            if (chunk.kept()) failures.add("playback: a playing picture was kept in a chunk");
+        } finally {
+            CgGraphicsSettings.ANIMATE_PICTURES.var().clear(CgVar.Source.CONSOLE);
+            picture.playback().restart();
+        }
+        System.out.println("[animated-pictures] playback checked: frames " + a + " and " + b + " of " + (last + 1));
+        target.unbind();
+        target.delete();
+    }
+
+    private static long startOf(CgImage picture, int frame) {
+        long ms = 0;
+        while (picture.timeline().frameAt(ms) != frame) ms++;
+        return ms;
+    }
+
+    /** Draws the frame with the chunk beside it, checks frame {@code frame} of picture 2, and says if it replayed. */
+    private boolean playbackFrame(HarnessContext ctx, HarnessTarget target, CgCanvas canvas, CgPaintChunk chunk,
+            String name, int frame) throws IOException {
+        target.clear(0, 0, 0, 1);
+        draw(canvas, true, false);
+        CgImage picture = pictures[2];
+        canvas.beginNow(W, H);
+        boolean replayed = canvas.replay(chunk);
+        if (!replayed) {
+            canvas.beginChunk();
+            canvas.image(picture, STREAM_X, KEPT_ROW, picture.width(), picture.height());
+            canvas.endChunk(chunk);
+        }
+        // The outer layer is walked again with the inner one held, then holds it: it must still hear a seek
+        try (CgKeptLayer.Walk walk = canvas.kept(outer, STREAM_X + 60, KEPT_ROW, 60, 38, name.equals("paused") ? 1 : 2)) {
+            if (walk.draws()) {
+                try (CgKeptLayer.Walk nested = canvas.kept(inner, STREAM_X + 60, KEPT_ROW, 50, 34, 1)) {
+                    if (nested.draws()) {
+                        canvas.image(picture, STREAM_X + 60, KEPT_ROW, picture.width(), picture.height());
+                    }
+                }
+            }
+        }
+        canvas.end();
+        String file = "animated-pictures-playback-" + name + ".png";
+        target.captureToFile(ctx.getOutputDir(), file);
+        BufferedImage shot = ImageIO.read(new File(ctx.getOutputDir(), file));
+        CgImageFrames frames = picture.frames();
+        expect(shot, "canvas, " + name, COLUMN[2], CANVAS_ROW, frames, frame);
+        expect(shot, "kept layer, " + name, COLUMN[2], KEPT_ROW, frames, frame);
+        expect(shot, "paint chunk, " + name, STREAM_X, KEPT_ROW, frames, frame);
+        expect(shot, "nested kept layer, " + name, STREAM_X + 60, KEPT_ROW, frames, frame);
+        expect(shot, "material, " + name, COLUMN[2], MATERIAL_ROW, frames, frame, 1f);
+        return replayed;
     }
 
     @Override
@@ -457,6 +557,8 @@ public class CgAnimatedPicturesScene implements InteractiveSceneLifecycle {
     @Override
     public void dispose() {
         kept.delete();
+        outer.delete();
+        inner.delete();
         view.releasePicture();
     }
 }
