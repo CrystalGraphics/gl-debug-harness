@@ -73,6 +73,7 @@ import com.crystalgraphics.harness.scene.test.CgVfxBenchArenaScene;
 import com.crystalgraphics.harness.scene.test.CgKitShadingScene;
 import com.crystalgraphics.harness.scene.test.CgVfxLightsScene;
 import com.crystalgraphics.harness.scene.test.CgEmojiPackScene;
+import com.crystalgraphics.harness.scene.test.CgFontSheetScene;
 import com.crystalgraphics.harness.scene.test.CgUiCanvasScene;
 import com.crystalgraphics.harness.scene.test.CgVfxRenderersScene;
 import com.crystalgraphics.harness.scene.test.CgVfxShapesScene;
@@ -1955,6 +1956,20 @@ public final class SceneRegistry {
                 .clearColor(0.19f, 0.2f, 0.22f, 1.0f)
                 .build(),
             () -> new CgEmojiPackScene()
+        );
+
+        reg.register(
+            SceneDescriptor.builder("font-sheet")
+                .description("Every font in a folder drawn alone onto captured pages: all emoji, or ASCII; -Dcrystalgraphics.harness.fontSheet.dir")
+                .lifecycleMode(SceneDescriptor.LifecycleMode.INTERACTIVE)
+                .category(SceneDescriptor.Category.SCENE)
+                .needsFbo(false)
+                .needsDepthBuffer(false)
+                .defaultWidth(900)
+                .defaultHeight(700)
+                .clearColor(0.19f, 0.2f, 0.22f, 1.0f)
+                .build(),
+            () -> new CgFontSheetScene()
         );
 
         reg.register(
