@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import com.crystalgraphics.text.cache.CgFontRegistry;
 import com.crystalgraphics.api.canvas.CgCanvas;
 import com.crystalgraphics.api.font.CgEmojiShortcodes;
 import com.crystalgraphics.api.font.CgFont;
@@ -173,6 +174,8 @@ public final class CgFontSheetScene implements InteractiveSceneLifecycle {
     public void render(HarnessContext ctx, FrameInfo frame) {
         if (page >= pages.size()) return;
         frames++;
+        // Held at the settle frame while workers still make glyphs: a painting takes milliseconds each
+        if (frames == SETTLE && CgFontRegistry.get().getPendingAsyncGlyphCount() > 0) frames--;
         if (frames == SETTLE) artifacts.requestCapture(pages.get(page).suffix());
         // A frame later, so the capture above has this page
         if (frames == SETTLE + 2) {
