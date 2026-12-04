@@ -6,6 +6,9 @@ import org.joml.Quaternionf;
 
 import com.crystalgraphics.api.font.CgFont;
 import com.crystalgraphics.api.font.CgFontStyle;
+import com.crystalgraphics.api.canvas.CgPictureField;
+import com.crystalgraphics.api.canvas.CgPictureFields;
+import com.crystalgraphics.api.texture.CgTextures;
 import com.crystalgraphics.api.material.CgBlendMode;
 import com.crystalgraphics.api.material.CgMaterial;
 import com.crystalgraphics.api.material.CgShadingModels;
@@ -126,7 +129,8 @@ public final class CgUiWorldTestScene implements InteractiveSceneLifecycle {
 
     /**
      * Station 2, right of centre: quads the canvas paints, at the size each stands on screen: a gradient, an SVG facing
-     * the camera near and far, a rounded panel with a border.
+     * the camera near and far, a rounded panel with a border, and the logo with a stroke and glow from its silhouette,
+     * on a quad with room for them; it shows once the logo's field is built, the quad painting itself again till then.
      */
     private void pictures(CgScene scene) {
         CgSvg badge = CgSvg.of("harness:svg/badge.svg");
@@ -139,7 +143,25 @@ public final class CgUiWorldTestScene implements InteractiveSceneLifecycle {
         spawned.add(scene.quad(1.6f, 0.6f, null).paint((canvas, w, h) ->
                 canvas.box(0f, 0f, w, h).fill(0xD0203048).radius(h * 0.25f).border(h * 0.06f, 0xFFE0E8FF).draw())
                 .at(1.8, 0.6, -2.2).rotation(new Quaternionf().rotateY(-0.5f)).spawn());
+        float design = 100f, room = LOOK.reach(), side = 0.8f * (design + 2 * room) / design;
+        spawned.add(scene.quad(side, side, null).paint((canvas, w, h) -> {
+            float u = w / (design + 2 * room);
+            canvas.save().scale(u, u).translate(room, room);
+            CgPictureField field = CgPictureFields.of(LOGO, canvas.deviceSize(design, design),
+                    canvas.deviceLength(LOOK.reach()));
+            if (field == null) canvas.loading();   // built after this frame: the quad paints again
+            else canvas.pictureEffects(field, 0, 0, design, design, LOOK, 0xFFFFFFFF, false);
+            canvas.box(0, 0, design, design).fill(CgTextures.of(LOGO)).draw();
+            if (field != null) canvas.pictureEffects(field, 0, 0, design, design, LOOK, 0xFFFFFFFF, true);
+            canvas.restore();
+        }).facing(CgQuadComponent.Facing.CAMERA).at(3.3, 1.5, -1.8).spawn());
     }
+
+    /** The logo's look on station 2: a stroke outside it and a glow past that, in the picture's design units. */
+    private static final CgEffect LOOK = CgEffect.of(
+            CgEffect.outerGlow("glow").blur(6f).spread(2f).paint(0xFFFF40C0).blend(CgEffect.Blend.ADDITIVE),
+            CgEffect.stroke("stroke").width(3f).paint(0xFFFFFFFF).align(CgEffect.Align.OUTSIDE),
+            CgEffect.fill("picture"));
 
     /** Station 1, left of centre: a quad of each facing, coloured, textured and translucent. */
     private void quads(CgScene scene) {
