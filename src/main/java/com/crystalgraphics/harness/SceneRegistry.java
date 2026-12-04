@@ -72,6 +72,7 @@ import com.crystalgraphics.harness.scene.test.CgVfxNovaScene;
 import com.crystalgraphics.harness.scene.test.CgVfxBenchArenaScene;
 import com.crystalgraphics.harness.scene.test.CgKitShadingScene;
 import com.crystalgraphics.harness.scene.test.CgVfxLightsScene;
+import com.crystalgraphics.harness.scene.test.CgAnimatedBenchScene;
 import com.crystalgraphics.harness.scene.test.CgEmojiPackScene;
 import com.crystalgraphics.harness.scene.test.CgFontSheetScene;
 import com.crystalgraphics.harness.scene.test.CgUiCanvasScene;
@@ -1957,6 +1958,20 @@ public final class SceneRegistry {
                 .clearColor(0.0f, 0.0f, 0.0f, 1.0f)
                 .build(),
             () -> new CgVfxRenderersScene()
+        );
+
+        reg.register(
+            SceneDescriptor.builder("animated-bench")
+                .description("200 animated emoji and 20 animated backgrounds, with the draw's allocation and time")
+                .lifecycleMode(SceneDescriptor.LifecycleMode.INTERACTIVE)
+                .category(SceneDescriptor.Category.SCENE)
+                .needsFbo(false)
+                .needsDepthBuffer(false)
+                .defaultWidth(1400)
+                .defaultHeight(700)
+                .clearColor(0.19f, 0.2f, 0.22f, 1.0f)
+                .build(),
+            () -> new CgAnimatedBenchScene()
         );
 
         reg.register(
