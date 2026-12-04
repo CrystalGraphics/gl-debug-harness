@@ -72,6 +72,7 @@ import com.crystalgraphics.harness.scene.test.CgVfxNovaScene;
 import com.crystalgraphics.harness.scene.test.CgVfxBenchArenaScene;
 import com.crystalgraphics.harness.scene.test.CgKitShadingScene;
 import com.crystalgraphics.harness.scene.test.CgVfxLightsScene;
+import com.crystalgraphics.harness.scene.test.CgEmojiPackScene;
 import com.crystalgraphics.harness.scene.test.CgUiCanvasScene;
 import com.crystalgraphics.harness.scene.test.CgVfxRenderersScene;
 import com.crystalgraphics.harness.scene.test.CgVfxShapesScene;
@@ -1940,6 +1941,20 @@ public final class SceneRegistry {
                 .clearColor(0.0f, 0.0f, 0.0f, 1.0f)
                 .build(),
             () -> new CgVfxRenderersScene()
+        );
+
+        reg.register(
+            SceneDescriptor.builder("emoji-pack")
+                .description("An emoji pack's pictures among text: sizes, wrapping, tint, shadows, an outline, beside Twemoji")
+                .lifecycleMode(SceneDescriptor.LifecycleMode.INTERACTIVE)
+                .category(SceneDescriptor.Category.SCENE)
+                .needsFbo(false)
+                .needsDepthBuffer(false)
+                .defaultWidth(900)
+                .defaultHeight(700)
+                .clearColor(0.19f, 0.2f, 0.22f, 1.0f)
+                .build(),
+            () -> new CgEmojiPackScene()
         );
 
         reg.register(
