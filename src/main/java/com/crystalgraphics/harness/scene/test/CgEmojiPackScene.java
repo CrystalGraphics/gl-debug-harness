@@ -36,8 +36,8 @@ import com.crystalgraphics.text.style.CgTextStyle;
  */
 public final class CgEmojiPackScene implements InteractiveSceneLifecycle {
 
-    private static final String SMILE = "<:smile:harnesspack>", HEART = "<:heart:harnesspack>",
-            RING = "<:ring:harnesspack>", WIDE = "<:wide:harnesspack>";
+    private static final String SMILE = "<harnesspack:smile>", HEART = "<harnesspack:heart>",
+            RING = "<harnesspack:ring>", WIDE = "<harnesspack:wide>";
 
     private static final CgTextStyle SHADOW = CgTextStyle.builder("harness:emoji/shadow")
             .effect(CgEffect.dropShadow("shadow").offset(3f, 3f).paint(0xFF000000))
@@ -81,7 +81,7 @@ public final class CgEmojiPackScene implements InteractiveSceneLifecycle {
         canvas.text(line.size(32).style(OUTLINED).text("outlined " + SMILE + HEART + RING), 20, y, 0xFFFFFFFF);
         y += 55;
         canvas.text(line.size(22).maxWidth(260).text("wrapped lines never cut a token in two " + SMILE + SMILE + HEART
-                + HEART + RING + RING + " " + WIDE + " " + WIDE + " and <:missing:harnesspack> stays"), 20, y, 0xFFFFFFFF);
+                + HEART + RING + RING + " " + WIDE + " " + WIDE + " and <harnesspack:missing> stays"), 20, y, 0xFFFFFFFF);
     }
 
     /** smile, heart, ring (see-through middle) and a 400x200 picture, shrunk as it loads. */
