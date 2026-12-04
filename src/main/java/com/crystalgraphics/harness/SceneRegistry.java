@@ -1967,7 +1967,7 @@ public final class SceneRegistry {
                 .needsFbo(false)
                 .needsDepthBuffer(false)
                 .defaultWidth(900)
-                .defaultHeight(700)
+                .defaultHeight(900)
                 .clearColor(0.19f, 0.2f, 0.22f, 1.0f)
                 .build(),
             () -> new CgEmojiPackScene()
