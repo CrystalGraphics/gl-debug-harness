@@ -109,6 +109,7 @@ import com.crystalgraphics.harness.scene.test.CgVelocityConformanceScene;
 import com.crystalgraphics.harness.scene.test.CgMaterialBufferTestScene;
 import com.crystalgraphics.harness.scene.test.CgRasterLevelsTestScene;
 import com.crystalgraphics.harness.scene.test.CgComputeSeamTestScene;
+import com.crystalgraphics.harness.scene.test.CgGpuHangTestScene;
 import com.crystalgraphics.harness.scene.test.CgTextColdScene;
 import com.crystalgraphics.harness.scene.test.CgTextThreadedTestScene;
 import com.crystalgraphics.harness.scene.test.CgGraphExecutorTestScene;
@@ -252,6 +253,20 @@ public final class SceneRegistry {
                 .clearColor(0.08f, 0.08f, 0.1f, 1.0f)
                 .build(),
             () -> new CgComputeSeamTestScene()
+        );
+
+        reg.register(
+            SceneDescriptor.builder("gpu-hang")
+                .description("hangs the GPU on purpose to check the lost-device report; needs -Dcrystalgraphics.harness.gpuHang=true")
+                .lifecycleMode(SceneDescriptor.LifecycleMode.INTERACTIVE)
+                .category(SceneDescriptor.Category.SCENE)
+                .needsFbo(true)
+                .needsDepthBuffer(false)
+                .defaultWidth(400)
+                .defaultHeight(300)
+                .clearColor(0.2f, 0.05f, 0.05f, 1.0f)
+                .build(),
+            () -> new CgGpuHangTestScene()
         );
 
         reg.register(

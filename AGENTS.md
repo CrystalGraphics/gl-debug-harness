@@ -330,6 +330,11 @@ Three more unattended switches, for what a single picture cannot show:
 | `-Dcrystalgraphics.harness.keyAt=<frame>:<key>[,...]` | presses that key (`CgKeyCodes` name less `KEY_`: `H`, `F7`) at that frame, as the window would; with `profile.splitAt`-style ranges, a binding profiled either side |
 | `-Dcrystalgraphics.harness.motion=<n>` | after `.motion.from` frames (180), logs `[motion]` how much the scene (before the HUD) changes frame to frame for `n` frames, then a summary of held frames, and stops (`MotionProbe`): "it moves at a low rate" as numbers. Pair with `fixedDelta`, a camera framing one thing, and `keyAt=1:H` so the volumes' march does not jitter each frame |
 
+**A lost device** (a GPU hang or fault) leaves `gpu-crash-<time>.txt` in the harness's working directory: the driver's
+fault report, and the last draw, dispatch or copy the GPU finished and started (`VulkanBreadcrumbs`;
+`-Dcrystalgraphics.vulkan.crashReport=false` turns the markers off, for a timing run). `--mode=gpu-hang` with
+`-Dcrystalgraphics.harness.gpuHang=true` hangs the GPU on purpose to prove it: every screen goes black for a second.
+
 On `--rhi=vulkan`, `[Harness] vulkan after teardown: validationErrors=N` is printed after the device has
 closed, so it counts what teardown raised. `-Dcrystalgraphics.vulkan.presentMode=immediate|mailbox|fifo` forces
 a present mode.

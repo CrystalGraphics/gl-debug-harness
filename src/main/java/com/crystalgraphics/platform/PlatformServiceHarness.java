@@ -196,6 +196,9 @@ public final class PlatformServiceHarness implements CgPlatformService {
         @Override public boolean independentBlend() { return host.independentBlend(); }
         @Override public boolean bindless() { return host.bindless(); }
         @Override public boolean textureCompressionBC() { return host.textureCompressionBC(); }
+        @Override public boolean checkpoints() { return host.checkpoints(); }
+        @Override public boolean deviceFault() { return host.deviceFault(); }
+        @Override public VkQueue[] queues() { return host.queues(); }
         @Override public boolean asyncCompute() { return host.asyncCompute(); }
         @Override public int asyncFamily() { return host.asyncFamily(); }
         @Override public void beginAsync() { host.beginAsync(); }
