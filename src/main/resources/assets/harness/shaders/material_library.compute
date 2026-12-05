@@ -7,6 +7,7 @@
 #include "crystalgraphics:shaders/lib/material/rotator.glsl"
 #include "crystalgraphics:shaders/lib/material/particle_sub_uv.glsl"
 #include "crystalgraphics:shaders/lib/material/rotate_about_axis.glsl"
+#include "crystalgraphics:shaders/lib/smooth_min.glsl"
 
 Properties {
     _Sheet ("A 4x4 sheet sampled at texel centres", sampler2D) = "white"
@@ -20,7 +21,7 @@ Buffers {
     IN4  ("frame 0 uv, frame 1 uv",            vec4, readonly)
     OUT0 ("depth fade, sub-uv lerp, panned uv fractional",  vec4, writeonly)
     OUT1 ("panned uv, rotated uv",             vec4, writeonly)
-    OUT2 ("offset about the axis",             vec4, writeonly)
+    OUT2 ("offset about the axis, smooth min",  vec4, writeonly)
     OUT3 ("the sheet blended",                 vec4, writeonly)
 }
 
@@ -29,6 +30,6 @@ void Library() {
     float lerp_ = fract(a.z * 0.37);
     OUT0_WRITE(vec4(cg_depth_fade(b.z, a.w, b.w, d.w), lerp_, cg_panner(a.xy, a.z, b.xy, true)));
     OUT1_WRITE(vec4(cg_panner(a.xy, a.z, b.xy, false), cg_rotator(a.xy, vec2(0.5, 0.25), a.z, b.x)));
-    OUT2_WRITE(vec4(cg_rotate_about_axis(c, d.xyz, a.xyz * 3.0), 0.0));
+    OUT2_WRITE(vec4(cg_rotate_about_axis(c, d.xyz, a.xyz * 3.0), smooth_min_circular(d.x, d.y, b.z)));
     OUT3_WRITE(cg_particle_sub_uv(_Sheet, e.xy, e.zw, lerp_, int(CG_ELEMENT) % 2 == 0));
 }

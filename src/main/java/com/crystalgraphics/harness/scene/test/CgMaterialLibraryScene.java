@@ -28,7 +28,7 @@ import com.crystalgraphics.platform.rhi.format.CgFormat;
 /**
  * The gate for the material library ({@code shaders/lib/material/}): DepthFade, Panner, Rotator, ParticleSubUV and
  * RotateAboutAxis on the GPU against Unreal 4.21's formulas ({@code MaterialExpressions.cpp},
- * {@code MaterialTemplate.ush}) evaluated here, on random inputs.
+ * {@code MaterialTemplate.ush}) evaluated here, on random inputs; and {@code lib/smooth_min.glsl} against its formula.
  *
  * <pre>{@code
  * ./gradlew :gl-debug-harness:runHarness --args="--mode=material-library"
@@ -145,9 +145,18 @@ public class CgMaterialLibraryScene implements InteractiveSceneLifecycle {
                 float f0 = t0[c] / 255f, f1 = t1[c] / 255f;
                 bad = near("ParticleSubUV", i, out(3, i, c), i % 2 == 0 ? f0 + (f1 - f0) * lerp : f0, 2e-3f);
             }
+            // smooth_min_circular: min(a, b), turned on a circle where the two are within the radius of each other.
+            if (bad == null) bad = near("smooth_min_circular", i, out(2, i, 3),
+                    smoothMin(in(3, i, 0), in(3, i, 1), opacity), EXACT * 20);
             if (bad != null) return bad;
         }
         return null;
+    }
+
+    private static float smoothMin(float a, float b, float radius) {
+        float gap = a - b;
+        if (Math.abs(gap) >= radius) return Math.min(a, b);
+        return (a + b + (float) Math.sqrt(2 * radius * radius - gap * gap)) * 0.5f - radius;
     }
 
     private static double[] rotateAboutAxis(double[] axis, double angle, double[] pivot, double[] pos) {
