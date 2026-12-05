@@ -1,6 +1,8 @@
 package com.crystalgraphics.harness.scene.test;
 
 import com.crystalgraphics.api.canvas.CgCanvas;
+import com.crystalgraphics.api.material.CgMaterial;
+import com.crystalgraphics.api.material.CgMaterialInstance;
 import com.crystalgraphics.api.paint.effect.CgShadow;
 import com.crystalgraphics.api.vector.CgCornerRadii;
 import com.crystalgraphics.harness.FrameInfo;
@@ -21,7 +23,8 @@ import java.util.List;
 /**
  * The gate for a canvas box's shadows: CSS's {@code box-shadow}, outer and inset, circular and elliptical corners,
  * spread, hard edges and lists, every pixel against a Gaussian integrated on the CPU. Then both clips on a see-through
- * box.
+ * box. Then the same cases painted by a black {@code Element} material, which must match them, and what a material is
+ * handed under a canvas scale: sizes in the canvas's units, and a shadow's distance.
  *
  * <p>{@code -Dcrystalgraphics.harness.boxShadow.cost=<radius>} draws twenty large shadows of that corner radius every
  * frame instead (-1 for none), to time with {@code -Dcrystalgraphics.harness.bench=600 -Dcrystalgraphics.harness.fps=0}.</p>
@@ -98,8 +101,11 @@ public class CgBoxShadowScene implements InteractiveSceneLifecycle {
             return;
         }
         try {
-            checkCases(ctx);
+            checkCases(ctx, null);
+            CgMaterial probe = CgMaterial.load("harness:shaders/element_probe.shader");
+            checkCases(ctx, probe);
             checkList(ctx);
+            checkInputs(ctx, probe);
         } catch (Exception e) {
             failures.add(String.valueOf(e));
             e.printStackTrace();
@@ -108,7 +114,8 @@ public class CgBoxShadowScene implements InteractiveSceneLifecycle {
         running = false;
     }
 
-    private void checkCases(HarnessContext ctx) throws IOException {
+    /** @param material what colours each shadow, black as the plain ones are; null for plain ones */
+    private void checkCases(HarnessContext ctx, CgMaterial material) throws IOException {
         int width = CELL_W * COLUMNS, height = CELL_H * ((CASES.length + COLUMNS - 1) / COLUMNS);
         HarnessTarget target = HarnessTarget.create(width, height, false);
         target.bind();
@@ -121,11 +128,12 @@ public class CgBoxShadowScene implements InteractiveSceneLifecycle {
             canvas.box(x(i, c), y(i, c), c.w, c.h)
                     .radii(new CgCornerRadii(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7]))
                     .border(c.border, 0)
-                    .shadow(c.shadow)
+                    .shadow(material == null ? c.shadow : c.shadow.material(material))
                     .draw();
         }
         canvas.end();
-        BufferedImage shot = capture(ctx, target, "box-shadow-cases.png");
+        String name = material == null ? "box-shadow-cases.png" : "box-shadow-material-cases.png";
+        BufferedImage shot = capture(ctx, target, name);
         BufferedImage truth = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
         for (int i = 0; i < CASES.length; i++) check(shot, truth, i, CASES[i]);
         ImageIO.write(truth, "png", new File(ctx.getOutputDir(), "box-shadow-truth.png"));
@@ -306,6 +314,42 @@ public class CgBoxShadowScene implements InteractiveSceneLifecycle {
         if (light > 8) failures.add("a seam round an opaque box over its shadow: " + light);
         target.unbind();
         target.delete();
+    }
+
+    /** Under a scale of 2: what a box's material and a shadow's read, and that the box's never paints its shadow. */
+    private void checkInputs(HarnessContext ctx, CgMaterial probe) throws IOException {
+        HarnessTarget target = HarnessTarget.create(400, 200, false);
+        target.bind();
+        CgCanvas canvas = new CgCanvas();
+        canvas.beginNow(400, 200);
+        canvas.fill(0, 0, 400, 200, WHITE);
+        canvas.save().scale(2f, 2f);
+        CgMaterialInstance box = probe.instance().set1f("_Mode", 1f);
+        CgMaterialInstance shade = probe.instance().set1f("_Mode", 2f);
+        // 40x40 at device (20, 20), radius 8; its plain red shadow 10 to the right must stay red
+        canvas.box(10, 10, 40, 40).radius(8).fill(WHITE).material(box)
+                .shadow(CgShadow.of(40, 0, 0, 0xFFFF0000)).draw();
+        // 40x40 at device (220, 40), its shadow spread 10: 60 wide
+        canvas.box(110, 20, 40, 40).shadow(CgShadow.of(0, 0, 0, 10, WHITE).material(shade)).draw();
+        canvas.restore();
+        canvas.end();
+        BufferedImage shot = capture(ctx, target, "box-shadow-inputs.png");
+        // device (40.5, 60.5): local (10.25, 20.25), nearest corner radius 8
+        near(shot, "a box's size, local and radius are the canvas's units", 40, 60, 40, 10, 8);
+        near(shot, "a box's material does not paint its shadow", 110, 60, 255, 0, 0);
+        // device (210.5, 80.5): 5.25 units inside the shadow's left edge, 2 screen pixels a unit, 60 wide
+        near(shot, "a shadow's distance, screen pixels a unit and size", 210, 80, 42, 64, 60);
+        target.unbind();
+        target.delete();
+    }
+
+    private void near(BufferedImage shot, String what, int x, int y, int r, int g, int b) {
+        int got = shot.getRGB(x, y);
+        int gr = got >> 16 & 255, gg = got >> 8 & 255, gb = got & 255;
+        System.out.println("[box-shadow] " + what + ": " + gr + ", " + gg + ", " + gb);
+        if (Math.abs(gr - r) > 1 || Math.abs(gg - g) > 1 || Math.abs(gb - b) > 1) {
+            failures.add(what + ": " + gr + ", " + gg + ", " + gb + " not " + r + ", " + g + ", " + b + " at " + x + "," + y);
+        }
     }
 
     private void expect(BufferedImage shot, String what, int x, int y, int rgb) {

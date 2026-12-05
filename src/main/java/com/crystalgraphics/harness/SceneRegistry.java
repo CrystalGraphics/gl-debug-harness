@@ -111,6 +111,7 @@ import com.crystalgraphics.harness.scene.test.CgTemporalAATestScene;
 import com.crystalgraphics.harness.scene.test.CgVelocityConformanceScene;
 import com.crystalgraphics.harness.scene.test.CgAnimatedPicturesScene;
 import com.crystalgraphics.harness.scene.test.CgBoxShadowScene;
+import com.crystalgraphics.harness.scene.test.CgFilterMaterialScene;
 import com.crystalgraphics.harness.scene.test.CgMaterialBufferTestScene;
 import com.crystalgraphics.harness.scene.test.CgRasterLevelsTestScene;
 import com.crystalgraphics.harness.scene.test.CgComputeSeamTestScene;
@@ -702,6 +703,20 @@ public final class SceneRegistry {
                 .clearColor(0.0f, 0.0f, 0.0f, 1.0f)
                 .build(),
             () -> new CgBoxShadowScene()
+        );
+
+        reg.register(
+            SceneDescriptor.builder("filter-material").checksPixels()
+                .description("Material filters and backdrop filters: unchanged pixels, Reach, canvas units, cg_ui_uv_offset, a wrong primitive left out")
+                .lifecycleMode(SceneDescriptor.LifecycleMode.INTERACTIVE)
+                .category(SceneDescriptor.Category.SCENE)
+                .needsFbo(false)
+                .needsDepthBuffer(false)
+                .defaultWidth(1200)
+                .defaultHeight(440)
+                .clearColor(0.0f, 0.0f, 0.0f, 1.0f)
+                .build(),
+            () -> new CgFilterMaterialScene()
         );
 
         reg.register(
