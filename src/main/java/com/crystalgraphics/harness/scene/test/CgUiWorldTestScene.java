@@ -159,7 +159,7 @@ public final class CgUiWorldTestScene implements InteractiveSceneLifecycle {
 
     /** The logo's look on station 2: a stroke outside it and a glow past that, in the picture's design units. */
     private static final CgEffect LOOK = CgEffect.of(
-            CgEffect.outerGlow("glow").blur(6f).spread(2f).paint(0xFFFF40C0).blend(CgEffect.Blend.ADDITIVE),
+            CgEffect.outerGlow("glow").blur(6f).spread(2f).paint(0xFFFF40C0).blend(CgBlendMode.ADDITIVE),
             CgEffect.stroke("stroke").width(3f).paint(0xFFFFFFFF).align(CgEffect.Align.OUTSIDE),
             CgEffect.fill("picture"));
 
