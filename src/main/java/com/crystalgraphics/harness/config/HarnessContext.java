@@ -1,6 +1,7 @@
 package com.crystalgraphics.harness.config;
 
 import com.crystalgraphics.platform.rhi.CgExternalTarget;
+import javax.annotation.Nullable;
 import com.crystalgraphics.loading.task.CgLoadPlan;
 import java.nio.file.Paths;
 import java.nio.file.Path;
@@ -145,9 +146,23 @@ public final class HarnessContext {
         LOGGER.info("[Harness] GL Renderer: " + glRenderer);
 
         // The FRAMEBUFFER's size, which is the window's on a display with no scaling.
+        int[] target = targetSize();
         INSTANCE = new HarnessContext(glVersion, glVendor, glRenderer,
-                HarnessWindow.width(), HarnessWindow.height());
+                target != null ? target[0] : HarnessWindow.width(), target != null ? target[1] : HarnessWindow.height());
         return INSTANCE;
+    }
+
+    /**
+     * The size scenes draw at where it is not the window's: {@code -Dcrystalgraphics.harness.targetSize=4096x4096}, for
+     * an unattended run that wants more pixels than any window has. Null for the window's own. The window then shows
+     * nothing, so pair it with {@code crystalgraphics.harness.background=true}.
+     */
+    @Nullable
+    public static int[] targetSize() {
+        String size = System.getProperty("crystalgraphics.harness.targetSize", "");
+        if (size.isEmpty()) return null;
+        int by = size.indexOf('x');
+        return new int[] {Integer.parseInt(size.substring(0, by)), Integer.parseInt(size.substring(by + 1))};
     }
 
     /**

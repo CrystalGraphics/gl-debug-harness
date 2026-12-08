@@ -1,5 +1,6 @@
 package com.crystalgraphics.harness.runtime;
 
+import com.crystalgraphics.harness.config.HarnessContext;
 import com.crystalgraphics.api.texture.CgTextures;
 import com.crystalgraphics.gpu.resource.CgTexture2D;
 import com.crystalgraphics.gpu.resource.CgTextureDesc;
@@ -65,7 +66,8 @@ public final class MainTarget {
 
     /** Copies its colour into the window, where it is not the window's own, and puts back the current target: the frame's end. */
     public void end() {
-        if (ON) CgRenderer.copyColor(target, window);
+        // Not into a window of another size, which nobody sees
+        if (ON && HarnessContext.targetSize() == null) CgRenderer.copyColor(target, window);
         if (drawing != null) drawing.close();
         drawing = null;
     }

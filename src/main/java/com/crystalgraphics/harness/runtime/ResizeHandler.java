@@ -20,7 +20,8 @@ public final class ResizeHandler {
 
     /** True when the window was resized since the last frame, the context's viewport then updated. */
     public boolean checkAndPropagate() {
-        if (!HarnessWindow.takeResized()) return false;
+        // A target of its own size doesn't follow the window
+        if (!HarnessWindow.takeResized() || HarnessContext.targetSize() != null) return false;
         ctx.setScreenDimensions(HarnessWindow.width(), HarnessWindow.height());
         return true;
     }
