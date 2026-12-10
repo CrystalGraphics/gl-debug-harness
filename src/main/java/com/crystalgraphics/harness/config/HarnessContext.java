@@ -1,9 +1,9 @@
 package com.crystalgraphics.harness.config;
 
+import com.crystalgraphics.platform.service.CgGameDirectory;
 import com.crystalgraphics.platform.rhi.CgExternalTarget;
 import javax.annotation.Nullable;
 import com.crystalgraphics.loading.task.CgLoadPlan;
-import java.nio.file.Paths;
 import java.nio.file.Path;
 import com.crystalgraphics.harness.camera.Camera3D;
 import com.crystalgraphics.harness.capture.ArtifactService;
@@ -287,8 +287,8 @@ public final class HarnessContext {
     /**
      * Where the harness keeps anything CrystalGUI stores — the {@code crystalgui/} tree goes here.
      *
-     * <p>The harness's answer to {@code CgGameDirectory.game()}: the directory it was launched
-     * from. A scene asks for it rather than deciding one, so every scene writes to the same place and
+     * <p>{@code CgGameDirectory.game()}: the directory the harness was launched from, unless an extension
+     * provides another. A scene asks for it rather than deciding one, so every scene writes to the same place and
      * none of them spells a path.</p>
      *
      * <pre>{@code
@@ -297,7 +297,7 @@ public final class HarnessContext {
      * }</pre>
      */
     public Path installation() {
-        return Paths.get(".").toAbsolutePath().normalize();
+        return CgGameDirectory.game().toAbsolutePath().normalize();
     }
 
     /**
