@@ -52,7 +52,7 @@ import com.crystalgraphics.render.stage.CgDirectionalLights;
 
 
 import com.crystalgraphics.render.scene.component.CgSkeletalMeshComponent;
-import com.crystalgraphics.render.scene.prefab.CgPrefabInstance;
+import com.crystalgraphics.render.post.settings.CgPostSettings;
 import com.crystalgraphics.sequence.definition.CgSequenceDefinition;
 import com.crystalgraphics.sequence.CgSequencePlayer;
 import com.crystalgraphics.sequence.binding.CgMaterialParameters;
@@ -148,14 +148,14 @@ public class CgSkinnedPlayScene implements InteractiveSceneLifecycle, CgSystemIn
     /** The beams the shot and the cut fire: their AnimNotify_SpawnProjectileBeam's Projectile, each a cue. */
     private static final String BEAM = "kakarot_kit:Blueprints/Character/C001A/BTL/SKL/BP_Projectile_C001A_S_SKL001",
             BEAM_CUT = BEAM + "_Cut";
-    /** E's stage: Kakarot's ocean arena, its post volume and height fog. */
-    private static final String ARENA = "kakarot_kit:Area02";
     /** K's and X's darkening: the Kamehameha's action defaults (KakarotSkillDarken) and the material they play. */
     private static final String SKILL_ACTION = "roles/Blueprints/Character/C001A/BTL/SKL/BP_C001A_S_SKL001_Action.action.yaml",
             SKILL_DARKEN = "kakarot_kit:MasterMaterials/AT_Materials/PE_DarkenInTheGround";
     /** The namespace the kit's materials name their shading models by ({@code kakarot:cell_tone}). */
     private static final String SHADING = "kakarot";
     private static final String BATTLE_OUTLINE = "kakarot_kit:Renderer/BattleOutline";
+    /** The clip Goku starts on, the animation demo's: his field idle. */
+    private static final String GOKU_IDLE = "C001A_FLD_Stand_V01_03LP";
     private static final float[] RATES = {0.1f, 0.25f, 0.5f, 1f, 1.5f, 2f};
 
     /**
@@ -415,15 +415,16 @@ public class CgSkinnedPlayScene implements InteractiveSceneLifecycle, CgSystemIn
     private static final String[] OUTLINE_TESTS = {"all tests", "depth alone", "normal alone", "ID alone"};
 
     private boolean kitFailureLogged;
-    /** E: the ocean arena, once the kit is ready; where the darkening's material sits in the kit's list. */
+    /** E: Goku in his kit's look (its tone, bloom and stage colour), or in the frame's. */
+    private boolean kitLook = true;
     @Nullable
-    private CgPrefabInstance stage;
+    private CgPostSettings gokuGrade;
+    /** Where the darkening's material sits in the plan kit's list. */
     private int darkenMaterial = -1;
     /** Whether the bodies' files have been read and their actors made, or their reading failed. */
     private boolean bodiesLoaded;
     /**
-     * Behind the loading screen: the bodies read, the kit loaded, then the arena up, so its post chain builds its
-     * pipelines and loads its textures in the screen's warm frames rather than the scene's first.
+     * Behind the loading screen: the bodies read and Goku's materials and pipelines built, then the kit loaded.
      */
     private final CgLoadingProcess arena = new CgLoadingProcess() {
         @Override
@@ -437,10 +438,6 @@ public class CgSkinnedPlayScene implements InteractiveSceneLifecycle, CgSystemIn
             if (!bodyReady()) return "loading Goku's materials";
             if (kit == null || kit.failed()) return null;
             if (!kit.ready()) return "loading the kit";
-            if (stageAtStart) {
-                stageAtStart = false;
-                stage(true);
-            }
             return null;
         }
 
@@ -453,10 +450,8 @@ public class CgSkinnedPlayScene implements InteractiveSceneLifecycle, CgSystemIn
     };
     /** The bodies' read as the loading screen's task: set once its job has started. */
     private final AtomicReference<CgLoadTask> bodiesTask = new AtomicReference<>();
-    /** On at start once the kit is ready, unless {@code -Dcrystalgraphics.harness.skinnedPlay.stage=false}. */
-    private boolean stageAtStart = !"false".equals(System.getProperty("crystalgraphics.harness.skinnedPlay.stage"));
     /**
-     * The ocean arena's directional light, the battle capture's (5440): what Kakarot's cel shading is lit by outside a
+     * The battle capture's directional light (the ocean arena's) (5440): what Kakarot's cel shading is lit by outside a
      * move's own light, which wins at priority 1. Unreal's (6.797, 5.941, 4.574) travelling along -(0.5567, -0.3214,
      * 0.766), in the host's axes; at 6.8 it outshines the host's sun at the same priority.
      */
@@ -583,6 +578,12 @@ public class CgSkinnedPlayScene implements InteractiveSceneLifecycle, CgSystemIn
     private record Bodies(@Nullable Body goku, @Nullable Body kurama) {
     }
 
+    /** Where {@code name} is in {@code clips}; 0 where it is not. */
+    private static int indexOfClip(List<CgAnimSequence> clips, String name) {
+        for (int i = 0; i < clips.size(); i++) if (clips.get(i).name().equals(name)) return i;
+        return 0;
+    }
+
     /**
      * Goku's kit blocks: his prefab's materials, one a slot, and its Mesh node (the root's lift above it, its turn
      * undone); his cast entry's outline.
@@ -664,11 +665,11 @@ public class CgSkinnedPlayScene implements InteractiveSceneLifecycle, CgSystemIn
         bodyKit = CgKitAssets.load(VFX.system(), spec.namespace(), spec.kit(), List.of(), materials, List.of(), List.of(), spec.shading());
     }
 
-    /** The plan kit's load: the darkening's material, the montages and the arena. */
+    /** The plan kit's load: the darkening's material, the montages. */
     private void loadKit(Path kitFolder) {
         darkenMaterial = 0;
         skillAction = kitFolder.resolve(SKILL_ACTION);
-        kit = CgKitAssets.load(VFX.system(), KIT_NAMESPACE, kitFolder, List.of(), List.of(SKILL_DARKEN), List.of(CHARGE, SHOT, CUT, CUT_CAMERA), List.of(ARENA), SHADING);
+        kit = CgKitAssets.load(VFX.system(), KIT_NAMESPACE, kitFolder, List.of(), List.of(SKILL_DARKEN), List.of(CHARGE, SHOT, CUT, CUT_CAMERA), List.of(), SHADING);
     }
 
     /** His spec's post materials, loaded after his slots' and his outline's. */
@@ -732,7 +733,7 @@ public class CgSkinnedPlayScene implements InteractiveSceneLifecycle, CgSystemIn
         if (goku != null) dressFace(actors.get(0), goku);
         for (Actor actor : actors) {
             actor.drive();
-            actor.play(0);
+            actor.play(actor.kit ? indexOfClip(actor.clips, GOKU_IDLE) : 0);
             if (!Double.isNaN(PAUSED_AT)) {
                 actor.instance.playing(false);
                 actor.time = PAUSED_AT;
@@ -872,7 +873,7 @@ public class CgSkinnedPlayScene implements InteractiveSceneLifecycle, CgSystemIn
      */
     private void dress(Actor actor) {
         actor.body.materials(s -> CgMaterial.of(bodyKit.material(s).get())).customData(0, 0f, 0f, 0f, 0f)
-                .grade(CgVfxKitLook.grade(gokuSpec.namespace(), bodyPost()));
+                .grade(kitLook ? (gokuGrade = CgVfxKitLook.grade(gokuSpec.namespace(), bodyPost())) : null);
         actor.dressed = true;
         if (actor.stencil > 0) actor.body.customDepth(actor.stencil);   // the mark's bits; 5-7 are its look's
     }
@@ -1036,10 +1037,6 @@ public class CgSkinnedPlayScene implements InteractiveSceneLifecycle, CgSystemIn
             HarnessWorld.fire(ctx, ctx.getCamera3D().getViewMatrix(), ctx.getProjection());
         }
         if (outlineCheck != null) outlineCheck.frame(ctx);
-        if (stageAtStart && kit != null && kit.ready()) {
-            stageAtStart = false;
-            stage(true);
-        }
         if (cutFrames >= 0 && kit != null && kit.ready()) cutCheck();
         subtitleWatch();
     }
@@ -1106,7 +1103,7 @@ public class CgSkinnedPlayScene implements InteractiveSceneLifecycle, CgSystemIn
             case CgKeyCodes.KEY_K -> kamehameha(actor);
             case CgKeyCodes.KEY_X -> cut(actor);
             case CgKeyCodes.KEY_V -> bystander = !bystander;
-            case CgKeyCodes.KEY_E -> stage(stage == null);
+            case CgKeyCodes.KEY_E -> kitLook(!kitLook);
             case CgKeyCodes.KEY_O -> {
                 if (outline == null) break;
                 outlineTests = (outlineTests + 1) % OUTLINE_TESTS.length;
@@ -1184,19 +1181,11 @@ public class CgSkinnedPlayScene implements InteractiveSceneLifecycle, CgSystemIn
         if (darken != null) darken.update(dt, running);
     }
 
-    /**
-     * E: the ocean arena on or off, the kit's stage placed with its anchor on the floor: the capture's ground under the
-     * fight, so the cut camera stands at the capture's height in its fog.
-     */
-    private void stage(boolean on) {
-        if (kit == null || !kit.ready() || on == (stage != null)) return;
-        if (on) {
-            stage = CgScene.client().spawn(kit.stage(0).get()).spawn();
-        } else {
-            stage.remove();
-            stage = null;
-        }
-        LOGGER.info("[skinned-play] the ocean arena's post chain {}", on ? "on" : "off");
+    /** E: Goku in his kit's look, or in the frame's: the grade his kit's look.yaml and his stage colour give his pixels alone. */
+    private void kitLook(boolean on) {
+        kitLook = on;
+        for (Actor actor : actors) if (actor.dressed) actor.body.grade(on ? gokuGrade : null);
+        LOGGER.info("[skinned-play] the kit's look {}", on ? "on" : "off");
     }
 
     /**
@@ -1224,7 +1213,7 @@ public class CgSkinnedPlayScene implements InteractiveSceneLifecycle, CgSystemIn
         sb.append("Rate [U/I]   Restart [R]\n");
         sb.append("\nKamehameha [K]: Goku's charge, fire, end\n");
         sb.append("Cut [X]   View [V]: ").append(bystander ? "yours, a bystander" : "the cut's camera").append('\n');
-        sb.append("\nStage [E]: ").append(stage != null ? "ocean arena" : "none").append("   Night [F9]");
+        sb.append("\nKit look [E]: ").append(kitLook ? "on" : "off").append("   Night [F9]");
         if (outline != null) sb.append("\nOutline [O]: ").append(OUTLINE_TESTS[outlineTests]);
         if (kit != null && kit.failed()) sb.append("\n\nThe kit failed to load: ").append(kit.failures());
         else if (kit != null && !kit.ready()) sb.append("\n\nLoading the kit...");
@@ -1237,7 +1226,6 @@ public class CgSkinnedPlayScene implements InteractiveSceneLifecycle, CgSystemIn
         if (submit != null) submit.close();
         if (beams != null) beams.close();
         if (outline != null) outline.remove();
-        if (stage != null) stage.remove();
         if (darken != null) darken.close();
         if (stageLight != null) stageLight.close();
         CgWorld.client().timeDilation(1f);   // the client world outlives the scene
