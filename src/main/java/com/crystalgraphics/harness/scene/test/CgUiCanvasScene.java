@@ -25,7 +25,7 @@ import com.crystalgraphics.api.vector.CgStrokeJoin;
 import com.crystalgraphics.api.vector.CgStrokeCap;
 import com.crystalgraphics.api.vector.CgStroke;
 import com.crystalgraphics.api.vector.CgFillRule;
-import com.crystalgraphics.api.vector.svg.CgSvg;
+import com.crystalgraphics.svg.SvgPicture;
 import com.crystalgraphics.api.texture.CgSampler;
 import com.crystalgraphics.gpu.resource.CgTexture2D;
 import com.crystalgraphics.gpu.resource.CgTexture2DArray;
@@ -70,7 +70,7 @@ public final class CgUiCanvasScene implements InteractiveSceneLifecycle {
             .stop(0.66f, 0xFF0000FF).stop(1, 0xFFFF0000);
     private static final CgGradient TWO_POINT = CgGradient.between(0.1f, 0.1f, 0.9f, 0.9f).stop(0, 0xFF101010).stop(1, 0xFF40E0D0);
     private static final CgGradient REPEAT = CgGradient.linear(45).stop(0, 0xFF303030).stop(0.1f, 0xFFE0E0E0).repeat();
-    private static final CgSvg SHADOW_SVG = CgSvg.of("harness:svg/shadow.svg");
+    private static final SvgPicture SHADOW_SVG = SvgPicture.of("harness:svg/shadow.svg");
     private static final CgGrid GRID = CgGrid.lines(0xFF80FFA0).cell(16, 16).width(1, 1);
     private static final CgGrid CHECKER = CgGrid.checker(0xFFC0C0C0, 0xFF404040).cell(10, 10);
 

@@ -18,7 +18,7 @@ import java.util.ArrayList;
 import com.crystalgraphics.api.paint.brush.CgBrush;
 import com.crystalgraphics.api.paint.effect.CgBackdropFilter;
 import com.crystalgraphics.api.paint.gradient.CgGradient;
-import com.crystalgraphics.api.vector.svg.CgSvg;
+import com.crystalgraphics.svg.SvgPicture;
 import com.crystalgraphics.harness.FrameInfo;
 import com.crystalgraphics.harness.InteractiveSceneLifecycle;
 import com.crystalgraphics.harness.camera.Camera3D;
@@ -133,7 +133,7 @@ public final class CgUiWorldTestScene implements InteractiveSceneLifecycle {
      * on a quad with room for them; it shows once the logo's field is built, the quad painting itself again till then.
      */
     private void pictures(CgScene scene) {
-        CgSvg badge = CgSvg.of("harness:svg/badge.svg");
+        SvgPicture badge = SvgPicture.of("harness:svg/badge.svg");
         spawned.add(scene.quad(1.2f, 0.8f, null)
                 .fill(CgGradient.linear(90).stop(0f, 0xFFFF8040).stop(1f, 0xFF4060FF)).at(1.2, 1.4, -2).spawn());
         spawned.add(scene.quad(0.6f, 0.6f, null).fill(CgBrush.svg(badge)).facing(CgQuadComponent.Facing.CAMERA)
