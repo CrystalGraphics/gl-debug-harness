@@ -5,6 +5,7 @@ import com.crystalgraphics.render.view.CgView;
 import com.crystalgraphics.render.scene.component.CgPostVolume;
 import com.crystalgraphics.api.material.CgMaterialInstance;
 import com.crystalgraphics.render.scene.CgScene;
+import com.crystalgraphics.api.material.CgMaterialDefinition;
 import com.crystalgraphics.asset.load.CgAssetMounts;
 import com.crystalgraphics.render.precache.CgPipelinePrecache;
 import com.crystalgraphics.world.actor.kit.CgKitActor;
@@ -659,6 +660,7 @@ public class CgSkinnedPlayScene implements InteractiveSceneLifecycle, CgSystemIn
         bodyMaterials = plan.materials();
         bodyOutlined = spec.outline() != null;
         if (bodyOutlined) materials.add(spec.outline());
+        materials.addAll(spec.post());   // after the outline: his stage's colour, drawn on him alone
         bodyKit = CgKitAssets.load(VFX.system(), spec.namespace(), spec.kit(), List.of(), materials, List.of(), List.of(), spec.shading());
     }
 
@@ -669,6 +671,14 @@ public class CgSkinnedPlayScene implements InteractiveSceneLifecycle, CgSystemIn
         kit = CgKitAssets.load(VFX.system(), KIT_NAMESPACE, kitFolder, List.of(), List.of(SKILL_DARKEN), List.of(CHARGE, SHOT, CUT, CUT_CAMERA), List.of(ARENA), SHADING);
     }
 
+    /** His spec's post materials, loaded after his slots' and his outline's. */
+    private List<CgMaterialDefinition> bodyPost() {
+        int at = bodyMaterials.size() + (bodyOutlined ? 1 : 0);
+        List<CgMaterialDefinition> out = new ArrayList<>();
+        for (int i = 0; i < gokuSpec.post().size(); i++) out.add(bodyKit.material(at + i).get());
+        return out;
+    }
+
     /**
      * Whether Goku's kit materials, outline and their pipelines are ready (true without a Goku, or where his kit
      * failed): he is dressed then, never seen plain. Render thread.
@@ -676,13 +686,13 @@ public class CgSkinnedPlayScene implements InteractiveSceneLifecycle, CgSystemIn
     private boolean bodyReady() {
         if (bodyKit == null || bodyKit.failed()) return true;
         if (!bodyKit.declared()) return false;
-        int slots = bodyMaterials.size(), all = slots + (bodyOutlined ? 1 : 0);
+        int slots = bodyMaterials.size(), outlined = bodyOutlined ? 1 : 0, all = slots + outlined + gokuSpec.post().size();
         for (int i = 0; i < all; i++) if (!bodyKit.material(i).ready()) return false;
         if (bodyPipelines == null) {
             // What the skeletal component and the outline ask for at the spawn, built now: else the first draw is held
             bodyPipelines = CgPipelinePrecache.request(p -> {
                 for (int i = 0; i < slots; i++) p.add(CgMaterial.of(bodyKit.material(i).get()), false, true);
-                if (bodyOutlined) p.addPass(CgMaterial.of(bodyKit.material(slots).get()));
+                for (int i = slots; i < all; i++) p.addPass(CgMaterial.of(bodyKit.material(i).get()));
             });
         }
         return bodyPipelines.ready();
@@ -862,7 +872,7 @@ public class CgSkinnedPlayScene implements InteractiveSceneLifecycle, CgSystemIn
      */
     private void dress(Actor actor) {
         actor.body.materials(s -> CgMaterial.of(bodyKit.material(s).get())).customData(0, 0f, 0f, 0f, 0f)
-                .grade(CgVfxKitLook.grade(gokuSpec.namespace()));
+                .grade(CgVfxKitLook.grade(gokuSpec.namespace(), bodyPost()));
         actor.dressed = true;
         if (actor.stencil > 0) actor.body.customDepth(actor.stencil);   // the mark's bits; 5-7 are its look's
     }
