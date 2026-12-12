@@ -13,7 +13,7 @@ import com.crystalgraphics.platform.input.CgSystemInput;
 
 /**
  * The engine's animation demo ({@link CgAnimDemo}) on the harness's floor: a station per animation feature, the bundled
- * humanoids beside every mounted kit character (CrystalGraphics' own {@code kk} namespace: Goku). Scene id
+ * humanoids beside every mounted kit character (CrystalGraphics' own {@code gokukit} namespace: Goku). Scene id
  * {@code anim-demo}; the same demo is {@code CgRenderDemo}'s {@code anim} in Minecraft.
  *
  * <pre>{@code

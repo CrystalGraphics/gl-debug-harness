@@ -5,6 +5,10 @@ import com.crystalgraphics.render.view.CgView;
 import com.crystalgraphics.render.scene.component.CgPostVolume;
 import com.crystalgraphics.api.material.CgMaterialInstance;
 import com.crystalgraphics.render.scene.CgScene;
+import com.crystalgraphics.asset.load.CgAssetMounts;
+import com.crystalgraphics.render.precache.CgPipelinePrecache;
+import com.crystalgraphics.world.actor.kit.CgKitActor;
+import com.crystalgraphics.world.actor.kit.CgKitActorFile;
 import com.crystalgraphics.world.actor.kit.CgKitAssets;
 import com.crystalgraphics.world.actor.kit.CgKitModels;
 import com.crystalgraphics.animation.CgAnimInstance;
@@ -123,8 +127,8 @@ public class CgSkinnedPlayScene implements InteractiveSceneLifecycle, CgSystemIn
     private static final String KIT_ROOT = "plan/crystalgraphics/vfx-aaa/local/examples/kakarot_kit/";
     private static final String KIT = KIT_ROOT + "models/Art/";
     private static final String KIT_NAMESPACE = "kakarot_kit";
-    /** Goku's sockets: the kit's skeleton asset, in its units.yaml's units. */
-    private static final String GOKU_SKELETON = "skeletons/Art/MDL/Cpl/Cpl001/Model/Cpl001p1_Skeleton.yaml";
+    /** The engine's own kit holding Goku's body, as the animation demo mounts it: his mesh, prefab, outline and clips. */
+    private static final String GOKU_KIT = "gokukit";
     private static final float FADE = 0.25f, FRAME = 1f / 30f;
     /** Kakarot's face layer (AB_C000): FacialSlot over facialbase. */
     private static final String FACE_SLOT = "FacialSlot", FACE_BRANCH = "facialbase";
@@ -148,11 +152,8 @@ public class CgSkinnedPlayScene implements InteractiveSceneLifecycle, CgSystemIn
     /** K's and X's darkening: the Kamehameha's action defaults (KakarotSkillDarken) and the material they play. */
     private static final String SKILL_ACTION = "roles/Blueprints/Character/C001A/BTL/SKL/BP_C001A_S_SKL001_Action.action.yaml",
             SKILL_DARKEN = "kakarot_kit:MasterMaterials/AT_Materials/PE_DarkenInTheGround";
-    /** Goku's Blueprint: its mesh node names his mesh's materials, one a slot, in slot order. */
-    private static final String GOKU_PREFAB = "prefabs/Blueprints/Character/C001A/AT_Character_cpl001_BP.yaml";
     /** The namespace the kit's materials name their shading models by ({@code kakarot:cell_tone}). */
     private static final String SHADING = "kakarot";
-    /** The kit's look of the engine's outline: Kakarot's battle outline. */
     private static final String BATTLE_OUTLINE = "kakarot_kit:Renderer/BattleOutline";
     private static final float[] RATES = {0.1f, 0.25f, 0.5f, 1f, 1.5f, 2f};
 
@@ -183,9 +184,8 @@ public class CgSkinnedPlayScene implements InteractiveSceneLifecycle, CgSystemIn
         /** Its slots' kit materials by id, from its prefab, or empty; whether they are set on its instance yet. */
         List<String> kitMaterials = List.of();
         boolean dressed;
-        /** Its cast entry's {@code outline} block (its custom depth stencil), or null where it has none. */
-        @Nullable
-        Map<?, ?> outlineBlock;
+        /** Its custom depth stencil, which its outline reads it by; 0 for none. */
+        int stencil;
         /** How far its prefab's root stands above its mesh's, in host units: 0 for a body with no prefab. */
         double rootLift;
         /** Its mesh's turn back to its actor's: the inverse of the prefab's Mesh node rotation (an ACharacter's yaw -90). */
@@ -371,8 +371,17 @@ public class CgSkinnedPlayScene implements InteractiveSceneLifecycle, CgSystemIn
     /** The scene's fake level's entities, and each fighter type's actor registration. */
     private final Fighters fighters = new Fighters();
     private final List<CgEntityActors.Registration> registrations = new ArrayList<>();
-    /** Goku's materials and the charge montage; null without the kit. */
+    /** The charge, shot and cut montages, the arena and the darkening, of the plan kit; null without it. */
     private CgKitAssets kit;
+    /** Goku's body as the demo loads a kit character: his spec, and its materials, outline and pipelines. */
+    @Nullable
+    private CgKitActor.Spec gokuSpec;
+    @Nullable
+    private CgKitAssets bodyKit;
+    private List<String> bodyMaterials = List.of();
+    private boolean bodyOutlined;
+    @Nullable
+    private CgPipelinePrecache.Request bodyPipelines;
     /** The scene shown now, across a re-entry that keeps the client world's sequencer and camera system. */
     @Nullable
     private static CgSkinnedPlayScene current;
@@ -424,6 +433,7 @@ public class CgSkinnedPlayScene implements InteractiveSceneLifecycle, CgSystemIn
                 beams.precache(BEAM).precache(BEAM_CUT);
             }
             if (!bodiesLoaded) return "loading Goku and Kurama";
+            if (!bodyReady()) return "loading Goku's materials";
             if (kit == null || kit.failed()) return null;
             if (!kit.ready()) return "loading the kit";
             if (stageAtStart) {
@@ -464,19 +474,24 @@ public class CgSkinnedPlayScene implements InteractiveSceneLifecycle, CgSystemIn
         material = CgMaterial.load("assets/harness/shader/skinned_view.shader");
         String root = System.getProperty("user.dir").replace('\\', '/');
         root = root.endsWith("gl-debug-harness") ? root.substring(0, root.length() - "gl-debug-harness".length()) : root + "/";
-        String goku = System.getProperty("crystalgraphics.harness.skinned.goku", root + KIT + "MDL/Cpl/Cpl001/Model/Cpl001p1c01s1.glb");
-        String gokuClips = System.getProperty("crystalgraphics.harness.skinned.goku.clips", root + KIT + "ANM/cpl/C001A/BTL/SKL");
+        Path gokuFolder = CgAssetMounts.folder(GOKU_KIT);
+        gokuSpec = gokuFolder == null ? null : CgKitActorFile.readActor(gokuFolder);
+        if (gokuSpec == null) LOGGER.warn("[skinned-play] the {} kit is not mounted: no Goku", GOKU_KIT);
+        // The show's own clips (Kamehameha), beside his kit's
+        String showClips = System.getProperty("crystalgraphics.harness.skinned.goku.clips", root + KIT + "ANM/cpl/C001A/BTL/SKL");
         String kurama = System.getProperty("crystalgraphics.harness.skinned.kurama", "X:/research/nsuns4/assets/5nrtspl1_extra/puppets/5nrvbod2.glb");
 
         // Every file read on the workers while the loading screen draws: the bodies, and the kit's plan, whose delivery
         // starts the kit's own load; the actors are made here once both have landed
         String kitRoot = root + KIT_ROOT, face = root + KIT + "ANM/cpl/C001A/FCE/";
         Path kitFolder = Paths.get(kitRoot);
-        CgReply<Bodies> bodies = CgJob.run(() -> readBodies(goku, gokuClips, kurama, kitRoot, face, bodiesTask))
+        CgKitActor.Spec spec = gokuSpec;
+        CgReply<Bodies> bodies = CgJob.run(() -> readBodies(spec, showClips, kurama, face, bodiesTask))
                 .named("skinned-play bodies");
-        CgReply<KitPlan> plan = Files.isDirectory(kitFolder)
-                ? CgJob.run(() -> readKitPlan(kitFolder)).named("skinned-play kit").then(p -> loadKit(kitFolder, p))
+        CgReply<KitPlan> plan = spec != null
+                ? CgJob.run(() -> readKitPlan(spec)).named("skinned-play kit").then(p -> loadBodyKit(spec, p))
                 : CgReply.of(null);
+        if (Files.isDirectory(kitFolder)) loadKit(kitFolder);
         bodiesTask.set(CgLoadPlan.get().track("skinned-play:bodies", bodies));
         CgLoadPlan.get().track("skinned-play:kitPlan", plan);
         CgReply.both(bodies, plan).then(loaded -> {
@@ -571,34 +586,35 @@ public class CgSkinnedPlayScene implements InteractiveSceneLifecycle, CgSystemIn
      * Goku's kit blocks: his prefab's materials, one a slot, and its Mesh node (the root's lift above it, its turn
      * undone); his cast entry's outline.
      */
-    private record KitPlan(List<String> materials, double rootLift, Quaternionf meshToActor, @Nullable Map<?, ?> outline) {
+    private record KitPlan(List<String> materials, double rootLift, Quaternionf meshToActor, int stencil) {
     }
 
     /**
-     * Every body file read in one split across the cores, each its own item: Goku's mesh and sockets, each of his clip
-     * files, his face's two clips, Kurama. A worker's.
+     * Every body file read in one split across the cores, each its own item: Goku's mesh and sockets from his kit's
+     * spec, each of his clip files (the spec's folders, then the show's), his face's two clips, Kurama. A worker's.
      */
-    private static Bodies readBodies(String goku, String gokuClips, String kurama, String kitRoot, String fce,
+    private static Bodies readBodies(@Nullable CgKitActor.Spec goku, String showClips, String kurama, String fce,
                                      AtomicReference<CgLoadTask> task) {
         String faceName = System.getProperty("crystalgraphics.harness.skinned.goku.face", "C001A_FCE_Battle");
         File face = new File(fce + faceName + ".glb"), blink = new File(fce + faceName + "_blink.glb");
-        boolean hasGoku = new File(goku).isFile(), hasKurama = new File(kurama).isFile();
-        if (!hasGoku) LOGGER.warn("[skinned-play] no Goku at {}", goku);
+        boolean hasGoku = goku != null, hasKurama = new File(kurama).isFile();
         if (!hasKurama) LOGGER.warn("[skinned-play] no Kurama at {}", kurama);
-        File[] files = hasGoku ? new File(gokuClips).listFiles((dir, name) -> name.toLowerCase(Locale.ROOT).endsWith(".glb")) : null;
-        if (files == null) files = new File[0];
-        Arrays.sort(files);
-        File[] clipFiles = files;
+        List<String> files = new ArrayList<>(hasGoku ? CgKitModels.clipFiles(goku) : List.of());
+        File[] show = hasGoku ? new File(showClips).listFiles((dir, name) -> name.toLowerCase(Locale.ROOT).endsWith(".glb")) : null;
+        if (show != null) {
+            Arrays.sort(show);
+            for (File f : show) files.add(f.getAbsolutePath());
+        }
         // 0 Goku, 1 Kurama, 2 the face, 3 the blink, then the clip files, kept in their order
-        Object[] read = new Object[4 + clipFiles.length];
+        Object[] read = new Object[4 + files.size()];
         AtomicInteger done = new AtomicInteger();
         CgJob.forEach(read.length, i -> {
             switch (i) {
-                case 0 -> read[i] = hasGoku ? CgKitModels.withSockets(CgMeshLoader.skeletal(goku), Paths.get(kitRoot), GOKU_SKELETON) : null;
+                case 0 -> read[i] = hasGoku ? CgKitModels.withSockets(CgMeshLoader.skeletal(goku.namespace() + ":" + goku.mesh()), goku.kit(), goku.skeleton()) : null;
                 case 1 -> read[i] = hasKurama ? CgMeshLoader.skeletal(kurama) : null;
                 case 2 -> read[i] = hasGoku && face.isFile() ? CgMeshLoader.sequences(face.getPath()).get(0) : null;
                 case 3 -> read[i] = hasGoku && blink.isFile() ? CgMeshLoader.sequences(blink.getPath()).get(0) : null;
-                default -> read[i] = CgMeshLoader.sequences(clipFiles[i - 4].getAbsolutePath());
+                default -> read[i] = CgMeshLoader.sequences(files.get(i - 4));
             }
             CgLoadTask t = task.get();   // the loading screen's record: files read of all of them
             if (t != null) t.progress(done.incrementAndGet() / (float) read.length);
@@ -626,25 +642,50 @@ public class CgSkinnedPlayScene implements InteractiveSceneLifecycle, CgSystemIn
         return new Bodies(gokuBody, kuramaBody);
     }
 
-    /** Goku's kit blocks, from his prefab and cast entry under {@code kit}. A worker's. */
-    private static KitPlan readKitPlan(Path kit) {
-        Path prefab = kit.resolve(GOKU_PREFAB), cast = kit.resolve("cast.yaml");
+    /** Goku's kit blocks, from his spec's prefab and outline. A worker's. */
+    private static KitPlan readKitPlan(CgKitActor.Spec spec) {
+        Path prefab = spec.kit().resolve(spec.prefab());
         Quaternionf meshToActor = new Quaternionf();
-        double rootLift = prefabMesh(prefab, kit.resolve("units.yaml"), meshToActor);
-        return new KitPlan(CgKitModels.prefabMaterials(prefab), rootLift, meshToActor, castBlock(cast, "Goku", "outline"));
+        double rootLift = prefabMesh(prefab, spec.kit().resolve("units.yaml"), meshToActor);
+        return new KitPlan(CgKitModels.prefabMaterials(prefab), rootLift, meshToActor, spec.outline() != null ? spec.stencil() : 0);
     }
 
     /**
-     * Starts the kit's load: Goku's materials and his outline's post (last: {@code kit.material(slots)}), then the
-     * stage's and the darkening's.
+     * Starts the load of Goku's materials and his outline's post (last: {@code bodyKit.material(slots)}), as the
+     * animation demo loads a kit character.
      */
-    private void loadKit(Path kitFolder, KitPlan plan) {
+    private void loadBodyKit(CgKitActor.Spec spec, KitPlan plan) {
         List<String> materials = new ArrayList<>(plan.materials());
-        if (plan.outline() != null) materials.add(BATTLE_OUTLINE);
-        darkenMaterial = materials.size();
-        materials.add(SKILL_DARKEN);
+        bodyMaterials = plan.materials();
+        bodyOutlined = spec.outline() != null;
+        if (bodyOutlined) materials.add(spec.outline());
+        bodyKit = CgKitAssets.load(VFX.system(), spec.namespace(), spec.kit(), List.of(), materials, List.of(), List.of(), spec.shading());
+    }
+
+    /** The plan kit's load: the darkening's material, the montages and the arena. */
+    private void loadKit(Path kitFolder) {
+        darkenMaterial = 0;
         skillAction = kitFolder.resolve(SKILL_ACTION);
-        kit = CgKitAssets.load(VFX.system(), KIT_NAMESPACE, kitFolder, List.of(), materials, List.of(CHARGE, SHOT, CUT, CUT_CAMERA), List.of(ARENA), SHADING);
+        kit = CgKitAssets.load(VFX.system(), KIT_NAMESPACE, kitFolder, List.of(), List.of(SKILL_DARKEN), List.of(CHARGE, SHOT, CUT, CUT_CAMERA), List.of(ARENA), SHADING);
+    }
+
+    /**
+     * Whether Goku's kit materials, outline and their pipelines are ready (true without a Goku, or where his kit
+     * failed): he is dressed then, never seen plain. Render thread.
+     */
+    private boolean bodyReady() {
+        if (bodyKit == null || bodyKit.failed()) return true;
+        if (!bodyKit.declared()) return false;
+        int slots = bodyMaterials.size(), all = slots + (bodyOutlined ? 1 : 0);
+        for (int i = 0; i < all; i++) if (!bodyKit.material(i).ready()) return false;
+        if (bodyPipelines == null) {
+            // What the skeletal component and the outline ask for at the spawn, built now: else the first draw is held
+            bodyPipelines = CgPipelinePrecache.request(p -> {
+                for (int i = 0; i < slots; i++) p.add(CgMaterial.of(bodyKit.material(i).get()), false, true);
+                if (bodyOutlined) p.addPass(CgMaterial.of(bodyKit.material(slots).get()));
+            });
+        }
+        return bodyPipelines.ready();
     }
 
     /**
@@ -661,7 +702,7 @@ public class CgSkinnedPlayScene implements InteractiveSceneLifecycle, CgSystemIn
                 int slots = goku.mesh().mesh().submeshCount();
                 if (plan.materials().size() == slots) {
                     actor.kitMaterials = plan.materials();
-                    actor.outlineBlock = plan.outline();
+                    actor.stencil = plan.stencil();
                 } else if (!plan.materials().isEmpty()) {
                     LOGGER.warn("[skinned-play] Goku's prefab names {} materials for {} slots: drawn plain", plan.materials().size(), slots);
                 }
@@ -764,18 +805,6 @@ public class CgSkinnedPlayScene implements InteractiveSceneLifecycle, CgSystemIn
         }
     }
 
-    /** Cast member {@code name}'s {@code key} block (the rig's, `spec/bodies.md`), or null where it has none. */
-    @Nullable
-    private static Map<?, ?> castBlock(Path cast, String name, String key) {
-        if (!Files.isRegularFile(cast)) return null;
-        try {
-            Object entry = ((Map<?, ?>) CgAssetYaml.read(Files.readString(cast))).get(name);
-            return entry instanceof Map<?, ?> m && m.get(key) instanceof Map<?, ?> block ? block : null;
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
     /** In SUBMIT: the moves' ends, the kit's dressing and the darkening. The client scene draws the actors. */
     private void submit(float dt) {
         for (Actor actor : actors) {
@@ -800,14 +829,14 @@ public class CgSkinnedPlayScene implements InteractiveSceneLifecycle, CgSystemIn
                 kitFailureLogged = true;
                 LOGGER.warn("[skinned-play] the kit failed to load: {}", kit.failures());
             }
-            if (kit != null && materialsReady(actor)) {
-                if (!actor.dressed && !actor.kitMaterials.isEmpty()) {
+            if (bodyKit != null && !actor.dressed && !actor.kitMaterials.isEmpty() && bodyReady()) {
+                {
                     dress(actor);
                     LOGGER.info("[skinned-play] {}: drawn in its {} kit materials, at frame {}", actor.name, actor.kitMaterials.size(), frameNumber);
-                    if (outline == null && actor.outlineBlock != null) {
+                    if (outline == null && actor.stencil > 0) {
                         // The engine's outline in the kit's look: before every post material, as the game's outline
                         // draws after lighting (cut capture 4376), so the stage's colouring and a skill's grade darken it
-                        outlineMaterial = CgOutline.material(CgMaterial.of(kit.material(actor.kitMaterials.size()).get()));
+                        outlineMaterial = CgOutline.material(CgMaterial.of(bodyKit.material(actor.kitMaterials.size()).get()));
                         outline = CgScene.client().postVolume(CgOutline.settings(outlineMaterial)).spawn();
                         if (Boolean.getBoolean("crystalgraphics.harness.skinnedPlay.outlineYellow")) {
                             // A debug view: every pixel the outline draws in full yellow, not the capture's 0.35 black
@@ -827,30 +856,15 @@ public class CgSkinnedPlayScene implements InteractiveSceneLifecycle, CgSystemIn
     }
 
     /**
-     * Whether {@code actor}'s kit materials and its outline's post are READY: it is dressed then, as Unreal draws a mesh
-     * once its own materials are, while the kit's systems may still be rehearsing.
-     */
-    private boolean materialsReady(Actor actor) {
-        int last = actor.kitMaterials.size() + (actor.outlineBlock != null ? 1 : 0);
-        if (!kit.declared()) return false;
-        for (int s = 0; s < last; s++) if (!kit.material(s).ready()) return false;
-        return true;
-    }
-
-    /**
      * {@code actor} in its kit materials (each slot's own instance made as its clips' curves and its moves set a
      * parameter), and the stencil
      * the outline reads it by. The outline itself is the scene's, set by the real Goku alone.
      */
     private void dress(Actor actor) {
-        actor.body.materials(s -> CgMaterial.of(kit.material(s).get())).customData(0, 0f, 0f, 0f, 0f)
-                .grade(CgVfxKitLook.grade(KIT_NAMESPACE));
+        actor.body.materials(s -> CgMaterial.of(bodyKit.material(s).get())).customData(0, 0f, 0f, 0f, 0f)
+                .grade(CgVfxKitLook.grade(gokuSpec.namespace()));
         actor.dressed = true;
-
-        Map<?, ?> block = actor.outlineBlock;
-        if (block != null && block.get("custom_depth_stencil_value") instanceof Number stencil) {
-            actor.body.customDepth(stencil.intValue());   // the mark's bits; 5-7 are its look's
-        }
+        if (actor.stencil > 0) actor.body.customDepth(actor.stencil);   // the mark's bits; 5-7 are its look's
     }
 
 

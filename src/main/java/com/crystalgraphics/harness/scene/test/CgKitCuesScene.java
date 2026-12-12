@@ -53,7 +53,7 @@ import java.util.Set;
  * ./gradlew :gl-debug-harness:runHarness -Pharness.assetRoots=$R --args="--mode=kit-cues" \
  *     -Dcrystalgraphics.harness.kitCues.namespace=s0 -Dcrystalgraphics.harness.kitCues.kit=$R/assets/s0 \
  *     -Dcrystalgraphics.harness.kitCues.cues=hit_spark/melee/light,hit_spark/melee/medium,hit_spark/melee/heavy
- * // more kits in the Cues picker: -Dcrystalgraphics.harness.kitCues.extraKits=kk=$R/assets/kk,rpgcore=$R/assets/rpgcore
+ * // more kits in the Cues picker: -Dcrystalgraphics.harness.kitCues.extraKits=gokukit=$R/assets/gokukit,rpgcore=$R/assets/rpgcore
  * // `: fire again   N / B: next / previous cue   Left Alt: desktop   Y / Shift+Y: time faster / slower   Tab: pause or play time
  * // X / Z: pause and step 1/60 s forward / back, held to repeat; 0 to the end less 1/60 s, and round again
  * // C: the kit's colour grade on or off (each draw under its kit's look, or the frame's)
