@@ -100,6 +100,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
@@ -211,7 +212,7 @@ public class CgSkinnedPlayScene implements InteractiveSceneLifecycle, CgSystemIn
             this.id = id;
             this.type = "harness:" + name.toLowerCase(Locale.ROOT);
             this.mesh = mesh;
-            this.clips = clips;
+            this.clips = new CopyOnWriteArrayList<>(clips);   // the demo's clips join after the screen
             this.plain = plain;
             this.x = x;
             this.z = z;
@@ -571,11 +572,27 @@ public class CgSkinnedPlayScene implements InteractiveSceneLifecycle, CgSystemIn
 
     /** A skinned body read from its files, and its face's clips; null clips where it has none. */
     private record Body(CgSkeletalMesh mesh, List<CgAnimSequence> clips, @Nullable CgAnimSequence face,
-                        @Nullable CgAnimSequence blink) {
+                        @Nullable CgAnimSequence blink, List<String> laterClips) {
     }
 
     /** Goku and Kurama, each null where its file is missing or plays nothing. */
     private record Bodies(@Nullable Body goku, @Nullable Body kurama) {
+    }
+
+    /** Reads {@code ids}' clips on workers after the screen drops and adds them to {@code actor}'s browser, in order. */
+    private static void readLater(Actor actor, List<String> ids) {
+        if (ids.isEmpty()) return;
+        CgJob.run(() -> {
+            List<List<CgAnimSequence>> read = new ArrayList<>();
+            for (int i = 0; i < ids.size(); i++) read.add(null);
+            CgJob.forEach(ids.size(), i -> read.set(i, CgMeshLoader.sequences(ids.get(i))));
+            return read;
+        }).named("skinned-play clips").then(read -> {
+            for (List<CgAnimSequence> sequences : read) {
+                for (CgAnimSequence clip : sequences) if (clip.trackCount() > 1) actor.clips.add(clip);
+            }
+            LOGGER.info("[skinned-play] {}: {} clips after the rest were read", actor.name, actor.clips.size());
+        }).onError(e -> LOGGER.warn("[skinned-play] the demo's clips failed to read: {}", e.detail(), e.cause()));
     }
 
     /** Where {@code name} is in {@code clips}; 0 where it is not. */
@@ -601,7 +618,11 @@ public class CgSkinnedPlayScene implements InteractiveSceneLifecycle, CgSystemIn
         File face = new File(fce + faceName + ".glb"), blink = new File(fce + faceName + "_blink.glb");
         boolean hasGoku = goku != null, hasKurama = new File(kurama).isFile();
         if (!hasKurama) LOGGER.warn("[skinned-play] no Kurama at {}", kurama);
-        List<String> files = new ArrayList<>(hasGoku ? CgKitModels.clipFiles(goku) : List.of());
+        // The demo's clips beyond his idle load after the screen: read at once only the idle and the show's own
+        List<String> files = new ArrayList<>(), later = new ArrayList<>();
+        if (hasGoku) {
+            for (String id : CgKitModels.clipFiles(goku)) (id.endsWith("/" + GOKU_IDLE + ".glb") ? files : later).add(id);
+        }
         File[] show = hasGoku ? new File(showClips).listFiles((dir, name) -> name.toLowerCase(Locale.ROOT).endsWith(".glb")) : null;
         if (show != null) {
             Arrays.sort(show);
@@ -636,10 +657,10 @@ public class CgSkinnedPlayScene implements InteractiveSceneLifecycle, CgSystemIn
                 LOGGER.warn("[skinned-play] Goku's face clip {} is missing: his face is the body's", face);
                 faceClip = null;
             }
-            if (!clips.isEmpty()) gokuBody = new Body(mesh, clips, faceClip, faceClip == null ? null : (CgAnimSequence) read[3]);
+            if (!clips.isEmpty()) gokuBody = new Body(mesh, clips, faceClip, faceClip == null ? null : (CgAnimSequence) read[3], later);
         }
         if (read[1] instanceof CgSkeletalMesh mesh && !mesh.sequences().isEmpty()) {
-            kuramaBody = new Body(mesh, new ArrayList<>(mesh.sequences()), null, null);
+            kuramaBody = new Body(mesh, new ArrayList<>(mesh.sequences()), null, null, List.of());
         }
         return new Bodies(gokuBody, kuramaBody);
     }
@@ -709,6 +730,7 @@ public class CgSkinnedPlayScene implements InteractiveSceneLifecycle, CgSystemIn
         if (goku != null) {
             Actor actor = new Actor("Goku", 1, goku.mesh(), goku.clips(), material, -2.0, -6.0, 0f, 0xFFF0A040);
             actor.kit = true;
+            readLater(actor, goku.laterClips());
             if (plan != null) {
                 int slots = goku.mesh().mesh().submeshCount();
                 if (plan.materials().size() == slots) {

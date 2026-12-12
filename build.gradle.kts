@@ -301,6 +301,14 @@ tasks.register<JavaExec>("runHarness") {
         }
     }
 
+    // skinned-play loads Goku's kit and a game kit's moves behind the screen: the VFX rehearsal of every loaded system
+    // is about 20 s of it. Off by default for that scene; -Dcrystalgraphics.vfx.rehearse=true brings it back.
+    doFirst {
+        if (args?.contains("--mode=skinned-play") == true && System.getProperty("crystalgraphics.vfx.rehearse") == null) {
+            systemProperty("crystalgraphics.vfx.rehearse", "false")
+        }
+    }
+
     // Extra JVM flags for one-off diagnostics — e.g. GC logging while chasing a frame spike:
     //   ./gradlew :gl-debug-harness:runHarness --args="--mode=text-3d" -Pharness.jvmArgs="-Xlog:gc"
     (project.findProperty("harness.jvmArgs") as String?)?.let { extra ->
