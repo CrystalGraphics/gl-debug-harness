@@ -621,6 +621,10 @@ ArtifactService artifacts = ctx.getArtifactService();
 artifacts.requestCapture("front-view");
 // Writes: {outputDir}/{outputName}-front-view.png
 
+// One frame of a clip: read back without a stall, written by a pool of writers, so every frame can be captured.
+// The file exists once the run ends: a scene that reads its own captures mid-run uses requestCapture.
+artifacts.requestClipFrame("open-007");
+
 // Immediate capture of a target of the scene's (not post-render):
 artifacts.captureTarget(target.external(), "fbo-dump");
 

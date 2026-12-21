@@ -118,6 +118,24 @@ public final class ArtifactService {
     }
 
     /**
+     * As {@link #requestCapture}, for one frame of a clip: read back after this frame, its PNG written by a worker
+     * ({@link HarnessCapture#queue}), so photographing every frame does not slow the motion it records. The file exists
+     * once the scene ends; a scene that reads its own captures during the run uses {@link #requestCapture}.
+     *
+     * <pre>{@code
+     * for each frame of the motion: artifacts.requestClipFrame("open-" + frame);
+     * }</pre>
+     */
+    public void requestClipFrame(final String suffix) {
+        if (suffix == null || suffix.isEmpty()) {
+            throw new IllegalArgumentException("suffix must not be null or empty");
+        }
+        final String filename = output.buildFilename(suffix);
+        final String outputDir = output.getOutputDir();
+        captureCallback.schedulePostRenderCapture(() -> HarnessCapture.queue(frameTarget.get(), outputDir, filename));
+    }
+
+    /**
      * Captures {@code target}'s colour to a PNG now: a target of the scene's, which needs no frame to finish first.
      *
      * @param suffix the descriptive suffix for the filename

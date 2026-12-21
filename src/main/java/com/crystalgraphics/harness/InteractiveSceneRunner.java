@@ -41,6 +41,7 @@ import com.crystalgraphics.variable.CgVar;
 import com.crystalgraphics.render.post.settings.CgPostSettings;
 import com.crystalgraphics.harness.capture.ArtifactService;
 import com.crystalgraphics.harness.capture.CaptureCallback;
+import com.crystalgraphics.harness.capture.HarnessCapture;
 import com.crystalgraphics.harness.config.HarnessContext;
 import com.crystalgraphics.harness.config.OutputSettings;
 import com.crystalgraphics.harness.config.RuntimeServices;
@@ -578,6 +579,8 @@ public final class InteractiveSceneRunner implements CaptureCallback {
 
         scene.dispose();
         if (ui != null) ui.dispose();
+        // Every clip frame on disk before anything after the run reads them
+        HarnessCapture.drain();
         mainTarget.delete();
         overlayCaptureOrchestrator.deletePipeline();
 
