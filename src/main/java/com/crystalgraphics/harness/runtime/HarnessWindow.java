@@ -15,6 +15,7 @@ import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11C;
 import org.lwjgl.opengl.GL30C;
+import org.lwjgl.opengl.GL43C;
 
 import java.awt.Graphics2D;
 import java.awt.Image;
@@ -208,7 +209,7 @@ public final class HarnessWindow {
             GLFW.glfwWindowHint(GLFW.GLFW_RESIZABLE, GLFW.GLFW_TRUE);
             GLFW.glfwWindowHint(GLFW.GLFW_VISIBLE, GLFW.GLFW_FALSE);
             // The driver's performance messages (crystalgraphics.gl.debugPerf) come only from a debug context.
-            if (GLDebug.DEBUG_PERF.get()) {
+            if (GLDebug.DEBUG_PERF.get() || SYNCHRONOUS) {
                 GLFW.glfwWindowHint(GLFW.GLFW_OPENGL_DEBUG_CONTEXT, GLFW.GLFW_TRUE);
             }
             if (version == CORE_VERSIONS[CORE_VERSIONS.length - 1]) GLFW.glfwSetErrorCallback(print);
@@ -224,12 +225,23 @@ public final class HarnessWindow {
         }
         GLFW.glfwMakeContextCurrent(window);
         GL.createCapabilities();
+        if (SYNCHRONOUS) {
+            GL11C.glEnable(GL43C.GL_DEBUG_OUTPUT);
+            GL11C.glEnable(GL43C.GL_DEBUG_OUTPUT_SYNCHRONOUS);
+        }
         String downlevel = System.getProperty("crystalgraphics.harness.downlevel");
         if (downlevel != null) checkDownlevel(downlevel);
         // Unsynchronised, as LWJGL 2's Display was: sync(fps) paces the loop.
         GLFW.glfwSwapInterval(0);
         afterCreate();
     }
+
+    /**
+     * {@code -Dcrystalgraphics.harness.glSynchronous=true}: the driver does each call's work inside the call, not on a
+     * thread of its own, so a profile's zones hold what their GL calls cost instead of the next fence holding all of
+     * it. For finding which calls cost, never for a frame rate.
+     */
+    private static final boolean SYNCHRONOUS = Boolean.getBoolean("crystalgraphics.harness.glSynchronous");
 
     /** The size and input callbacks, the same for either kind of window. */
     private static void afterCreate() {
