@@ -38,6 +38,8 @@ public final class TraceDump {
 
     private static final Logger LOGGER = Logger.getLogger(TraceDump.class.getName());
 
+    private static final int SLOW_FRAMES = 20;
+
     private TraceDump() {
     }
 
@@ -84,9 +86,21 @@ public final class TraceDump {
      * TraceDump.profile(outputDir, "harness-300f-after", split, Long.MAX_VALUE);
      * }</pre>
      */
-    private static final int SLOW_FRAMES = 20;
-
     public static File profile(File directory, String label, long fromFrame, long toFrame) {
+        return profile(directory, label, fromFrame, toFrame, null);
+    }
+
+    /**
+     * {@link #profile(File, String, long, long)} of a run that ended early.
+     *
+     * <pre>{@code
+     * TraceDump.profile(outputDir, "harness-200f", from, Long.MAX_VALUE, "CUT SHORT  140 of 200 frames");
+     * }</pre>
+     *
+     * @param cutShort what the run is missing, the reports' first line; null for a whole run. A cut-short profile has
+     *                 no {@code result.json}: {@code bench.py} would take it for a whole one
+     */
+    public static File profile(File directory, String label, long fromFrame, long toFrame, String cutShort) {
         File folder = new File(directory, "profile-" + label);
         try {
             rotate(folder, new File(directory, "profile-" + label + ".prev"));
@@ -101,9 +115,10 @@ public final class TraceDump {
         File tree = new File(folder, "tree.txt");
         try {
             CgTraceReport full = CgTraceReport.of(range).sources(sources);
-            Files.write(report.toPath(), full.breakdown().getBytes(StandardCharsets.UTF_8));
+            String first = cutShort == null ? "" : cutShort + "\n\n";
+            Files.write(report.toPath(), (first + full.breakdown()).getBytes(StandardCharsets.UTF_8));
             Files.write(new File(folder, "report-full.txt").toPath(),
-                    full.render(CgTraceReport.Tier.FULL).getBytes(StandardCharsets.UTF_8));
+                    (first + full.render(CgTraceReport.Tier.FULL)).getBytes(StandardCharsets.UTF_8));
             Files.write(new File(folder, "slow.txt").toPath(), full.worst(SLOW_FRAMES).getBytes(StandardCharsets.UTF_8));
             Files.write(new File(folder, "slow-gpu.txt").toPath(), full.worstGpu(SLOW_FRAMES).getBytes(StandardCharsets.UTF_8));
             Files.write(tree.toPath(), callTree(fromFrame, toFrame, range.frames().size(), sources)
@@ -112,7 +127,7 @@ public final class TraceDump {
             LOGGER.log(Level.WARNING, "[TraceDump] failed to write the profile", e);
             return null;
         }
-        writeResult(folder, directory, range);
+        if (cutShort == null) writeResult(folder, directory, range);
         if (Boolean.getBoolean("crystalgraphics.harness.profile.json")) {
             File json = new File(folder, "trace.json");
             try (Writer out = Files.newBufferedWriter(json.toPath(), StandardCharsets.UTF_8)) {
@@ -200,6 +215,15 @@ public final class TraceDump {
             if (frame.index() >= fromFrame && frame.endNanos() > first) return frame.index();
         }
         return -1L;
+    }
+
+    /** How many finished frames the trace holds from {@code fromFrame} on: what a profile from there would cover. */
+    public static int framesSince(long fromFrame) {
+        int held = 0;
+        for (CgFrameRecord frame : CgTrace.frames()) {
+            if (frame.index() >= fromFrame) held++;
+        }
+        return held;
     }
 
     private static File write(File directory, String label, Map<String, TraceReport> reports) {

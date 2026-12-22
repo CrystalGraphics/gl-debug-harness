@@ -364,7 +364,8 @@ public final class InteractiveSceneRunner implements CaptureCallback {
             CgTrace.stopAfterHitch(0L, 0);
             CgTrace.enable("crystalgraphics");
         }
-        long profileFrom = 0L;
+        long warmupFrom = 0L;
+        long profileFrom = -1L;   // until the warm-up is over
         // THE HARNESS IS THE HOST, so it brackets each loop as a trace frame -- unless the scene frames
         // itself (a UIDocument does), which it notices the first time the index moves under a render.
         boolean sceneFrames = false;
@@ -382,17 +383,15 @@ public final class InteractiveSceneRunner implements CaptureCallback {
             if (wasLoading) {
                 wasLoading = false;
                 frameClock.restart();
+                warmupFrom = CgTrace.currentFrameIndex() + 1;
             }
             if (bench != null) bench.begin();
             if (profileFrames > 0) {
                 if (frameClock.getFrameNumber() == PROFILE_WARMUP_FRAMES) profileFrom = CgTrace.currentFrameIndex() + 1;
                 if (frameClock.getFrameNumber() == PROFILE_WARMUP_FRAMES + profileFrames) {
-                    File report = TraceDump.profile(new File(ctx.getOutputDir()),
-                            "harness-" + profileFrames + "f", profileFrom);
-                    LOGGER.info("[InteractiveSceneRunner] profile report=" + report);
-                    if (PROFILE_SPLIT_AT != null) splitProfile(ctx, "harness-" + profileFrames + "f", profileFrom);
+                    writeProfile(profileFrames, profileFrom, null);
+                    profileFrames = 0;   // written: the loop's end has nothing left to write
                     if (!PROFILE_KEEP_OPEN) break;
-                    profileFrames = 0;
                 }
             }
 
@@ -573,6 +572,7 @@ public final class InteractiveSceneRunner implements CaptureCallback {
 
         LOGGER.info("[InteractiveSceneRunner] Render loop exited after "
                 + frameClock.getFrameNumber() + " frames");
+        if (profileFrames > 0) writeCutShortProfile(profileFrames, warmupFrom, profileFrom);
 
         // Ensure cursor is released on exit
         inputPauseHandler.releaseCursor();
@@ -802,7 +802,6 @@ public final class InteractiveSceneRunner implements CaptureCallback {
         }
     }
 
-    /** The profile from {@code from} split at {@link #PROFILE_SPLIT_AT}'s first marker into {@code -before} and {@code -after}. */
     /** {@code drained}, and the {@link #KEY_AT} presses due this frame after it. */
     private List<CgSystemInput.Keyboard.Event> withScriptedKeys(List<CgSystemInput.Keyboard.Event> drained) {
         if (KEY_AT == null) return drained;
@@ -854,15 +853,44 @@ public final class InteractiveSceneRunner implements CaptureCallback {
         rangeLabel = null;
     }
 
-    private static void splitProfile(HarnessContext ctx, String label, long from) {
+    /** The profile of {@code asked} frames, from {@code from} on; {@code cutShort} as {@link TraceDump} takes it. */
+    private void writeProfile(int asked, long from, String cutShort) {
+        String label = "harness-" + asked + "f";
+        File report = TraceDump.profile(new File(ctx.getOutputDir()), label, from, Long.MAX_VALUE, cutShort);
+        LOGGER.info("[InteractiveSceneRunner] profile report=" + report);
+        if (PROFILE_SPLIT_AT != null) splitProfile(ctx, label, from, cutShort);
+    }
+
+    /**
+     * The profile of a run that ended before its {@code asked} frames: those it recorded, or the warm-up's when it
+     * recorded none. {@code profileFrom} is negative when the warm-up never ended.
+     */
+    private void writeCutShortProfile(int asked, long warmupFrom, long profileFrom) {
+        int recorded = profileFrom < 0L ? 0 : TraceDump.framesSince(profileFrom);
+        int warmup = recorded > 0 ? 0 : TraceDump.framesSince(warmupFrom);
+        if (recorded + warmup == 0) {
+            LOGGER.warning("[InteractiveSceneRunner] no profile: the run ended before it recorded a frame");
+            return;
+        }
+        String cutShort = recorded > 0
+                ? "CUT SHORT  the run ended with " + recorded + " of the " + asked + " frames asked for recorded"
+                : "WARM-UP FRAMES ONLY  the run ended inside its warm-up of " + PROFILE_WARMUP_FRAMES + " frames, with none"
+                        + " of the " + asked + " asked for: these are " + warmup + " warm-up frames, start-up costs included";
+        LOGGER.warning("[InteractiveSceneRunner] profile: " + cutShort);
+        writeProfile(asked, recorded > 0 ? profileFrom : warmupFrom, cutShort);
+    }
+
+    /** The profile from {@code from} split at {@link #PROFILE_SPLIT_AT}'s first marker into {@code -before} and {@code -after}. */
+    private static void splitProfile(HarnessContext ctx, String label, long from, String cutShort) {
         long split = TraceDump.firstMarkerFrame(PROFILE_SPLIT_AT, from);
         if (split <= from) {
             LOGGER.warning("[InteractiveSceneRunner] profile.splitAt: no '" + PROFILE_SPLIT_AT
                     + "' marker after the profile's first frame; nothing split");
             return;
         }
-        File before = TraceDump.profile(new File(ctx.getOutputDir()), label + "-before", from, split);
-        File after = TraceDump.profile(new File(ctx.getOutputDir()), label + "-after", split, Long.MAX_VALUE);
+        File before = TraceDump.profile(new File(ctx.getOutputDir()), label + "-before", from, split, cutShort);
+        File after = TraceDump.profile(new File(ctx.getOutputDir()), label + "-after", split, Long.MAX_VALUE,
+                cutShort);
         LOGGER.info("[InteractiveSceneRunner] profile split at frame " + split + ": before=" + before + " after=" + after);
     }
 
