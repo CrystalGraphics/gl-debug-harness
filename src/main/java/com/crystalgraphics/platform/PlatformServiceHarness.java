@@ -23,6 +23,8 @@ import com.crystalgraphics.lifecycle.CgEngineLifecycle;
 import com.crystalgraphics.platform.world.CgWorldBegin;
 import com.crystalgraphics.harness.HarnessExtensions;
 import com.crystalgraphics.harness.runtime.HarnessWindow;
+import com.crystalgraphics.job.CgJob;
+import com.crystalgraphics.job.CgJobLane;
 import com.crystalgraphics.lifecycle.CgGraphicsLifecycle;
 import com.crystalgraphics.lwjgl3.ClipboardGlfw;
 import com.crystalgraphics.lwjgl3.InputGlfw;
@@ -110,6 +112,9 @@ public final class PlatformServiceHarness implements CgPlatformService {
             GLNativeTranslator translator = new GLNativeTranslator();
             if (!nativeGlsl) translator.spirv(new SpvcGlslTranslator());
             p.glDevice = new CgGLDevice(new Lwjgl3GLDriver(), translator, width, height, false);
+            // As a game's GL host does (CgToolchainDevice): a run after the first loads its programs instead of compiling them
+            p.glDevice.programCache(CgCacheDirectory.of("glprogram"), CgJob.executor(CgJobLane.BACKGROUND));
+            p.glDevice.linkWorker();
             p.glDevice.install(nativeGlsl ? new GLNativeGlslCompiler(p.glDevice.driver())
                     : new ShadercGlslCompiler(CgCacheDirectory.of("spirv")));
         }

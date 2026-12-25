@@ -33,6 +33,9 @@ frame 1, `captureAt`, `keyAt`, profiles and benches all count from the hide; `[l
 `-Dcrystalgraphics.loading.screen=never` skips it, for a scene measuring its own loading. The window's title is the
 scene and its device: `skinned-play [vk]`.
 
+**Linked programs are kept between runs** in `crystalgraphics/cache/glprogram`, so only the first run after a shader
+changed compiles it. Delete the folder to time a first launch.
+
 ## `--rhi=gl|vulkan` — the device the engine runs on
 
 The harness is a host: only `HarnessWindow` (the context, the swap) and `PlatformServiceHarness` (the device, the

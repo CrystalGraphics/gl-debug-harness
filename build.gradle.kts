@@ -189,9 +189,14 @@ tasks.register<JavaExec>("runHarness") {
     // Failing silently is the worst version of this, because the run looks like evidence the flag
     // had no effect rather than evidence it was never applied.
     // A host forwards its own prefix the same way, from its own build.
-    System.getProperties().stringPropertyNames()
-        .filter { it.startsWith("crystalgraphics.") }
-        .forEach { systemProperty(it, System.getProperty(it)) }
+    //
+    // A provider, read as the run starts: read here, the configuration cache would keep a run's flags, and a flag given
+    // later would reach nothing. Its -D come after systemProperty's, so a flag given by hand wins. The override folders are
+    // the one property merged below, so they are left out.
+    val flags = providers.systemPropertiesPrefixedBy("crystalgraphics.")
+    jvmArgumentProviders.add(CommandLineArgumentProvider {
+        flags.get().filterKeys { it != "crystalgraphics.resourceOverrideDirs" }.map { (name, value) -> "-D$name=$value" }
+    })
 
     // The format's example kits, each a resource root, where the private plan/ repository is checked out:
     // vfx-nova plays the Nova Cannon's from there; vfx-kamehameha the games' kits, through local/kitroot's
@@ -216,8 +221,8 @@ tasks.register<JavaExec>("runHarness") {
         // exactly like a theme that failed to parse.
         logger.warn("[harness] -Pharness.assetRoots names '${it.absolutePath}', which is not a directory")
     }
-    if (extraRoots.isNotEmpty()) {
-        val chosen = System.getProperty("crystalgraphics.resourceOverrideDirs")?.takeIf { it.isNotBlank() }
+    val chosen = System.getProperty("crystalgraphics.resourceOverrideDirs")?.takeIf { it.isNotBlank() }
+    if (chosen != null || extraRoots.isNotEmpty()) {
         val roots = listOfNotNull(chosen) + extraRoots.map { it.absolutePath }
         systemProperty("crystalgraphics.resourceOverrideDirs", roots.joinToString(File.pathSeparator))
     }
