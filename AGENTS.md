@@ -284,15 +284,12 @@ removed. Windows only; `--rhi=gl` only.
   `-Dcrystalgraphics.gl.debugStacks`.
 - llvmpipe renders on the CPU: a scene that times anything means nothing here.
 
-`shader-compile-audit` audits a kit's ported programs too: stage them (`:CrystalGraphics:runtime:lwjgl:vulkan:stageKitPorts
--PkitPorts=<ns>=<dir>`), then add `-Dcrystalgraphics.harness.audit.namespaces=<ns>` and
-`-Pharness.assetRoots=CrystalGraphics/runtime/lwjgl/vulkan/build/kit-ports`.
+Every shipped shader is checked by CrystalGraphics' `DevicePipelinesTest`, on a real GL and Vulkan device, and a kit's
+ported programs by its `KitProgramsLinkTest` with `-PkitPorts=<ns>=<dir>` (both in `runtime/lwjgl/vulkan`).
 
 ```bash
 ./gradlew :gl-debug-harness:runHarness --args="--mode=cgui-desktop --rhi=vulkan --seconds=10"
 # INFO: [Harness] device: frames=314 ... validationErrors=0 ... passes=4778 breaks=709 ... misses=17
-./gradlew :gl-debug-harness:runHarness --args="--mode=shader-compile-audit --rhi=vulkan"
-# every shipped shader, kernel and keyword combination compiled, and its pipeline built: the driver's own compile
 ```
 
 A scene fails on Vulkan by throwing too: a call the device cannot express, or a draw it would refuse (a binding
@@ -511,8 +508,8 @@ Each entry has:
 **The harness takes CrystalGraphics and CrystalGUI as libraries and names no project built on them.** A project's scenes come in as a
 `HarnessExtension`, found through `ServiceLoader`: CrystalGUI's live in its own `harness-scenes` module
 (`com.crystalgui.harness.CrystalGuiHarness`). One interface, four hooks — `registerScenes`, `beforeReload`
-(Ctrl+R, ahead of CrystalGraphics' `CgAssetReloader.reload()`), `shaderNamespaces` (what
-`shader-compile-audit` checks: each namespace's `.shader` and `.compute` under `shaders/`), and `start` (GL-free
+(Ctrl+R, ahead of CrystalGraphics' `CgAssetReloader.reload()`), `shaderNamespaces` (read by
+nothing at present), and `start` (GL-free
 work begun at pre-init on the project's own threads; a scene's `init` waits behind the loading screen until it ends). Its javadoc has the example. CrystalGUI itself is the harness's own: its start and theme reload run here, and `ctx.getUi()` hosts CrystalGUI's desktop over a 3D scene (below); an application is CrystalGUI's own `ApplicationKind`, never a harness type.
 
 The harness cannot depend on the module holding them, so that module wires itself into the run:
