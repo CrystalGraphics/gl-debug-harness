@@ -51,6 +51,9 @@ public final class HarnessServer {
     /** Overrides the script class filter: a prefix list, {@code unsafe} for {@link ScriptPolicy#UNSAFE}, or {@code none}. */
     public static final String POLICY_PROPERTY = "cgui.harness.scriptPolicy";
 
+    /** Opens this folder as the project in place of the scratch one. Its name and id are the folder's, and nothing is seeded. */
+    public static final String PROJECT_PROPERTY = "crystalgraphics.harness.project";
+
     /**
      * What the harness refuses unless told otherwise. {@code java.io.File} and not {@code java.io}: {@code System.out} is
      * a {@code java.io.PrintStream}, so refusing the package refuses printing.
@@ -70,9 +73,11 @@ public final class HarnessServer {
         // Paid here rather than on the keystroke that opens the first editor
         LanguageRegistry.bootstrap();
         applyScriptPolicy();
-        Path root = seedScratchProject();
+        String chosen = System.getProperty(PROJECT_PROPERTY, "");
+        Path root = chosen.isEmpty() ? seedScratchProject() : Paths.get(chosen).toAbsolutePath().normalize();
+        String name = chosen.isEmpty() ? "Scratch" : root.getFileName().toString();
         // ALLOW_ALL: there is no other player to guard against, and DENY_ALL is the default so a real host chooses
-        workspace = new WorkspaceHost(PROJECT_ID, "Scratch", new WorkspaceHost.Host() {
+        workspace = new WorkspaceHost(chosen.isEmpty() ? PROJECT_ID : name, name, new WorkspaceHost.Host() {
             @Override public Path root() { return root; }
             @Override public WorkspacePermission permission() { return WorkspacePermission.ALLOW_ALL; }
             @Override public WorkspaceActor actorFor(Object peer) { return WorkspaceActor.LOCAL; }
