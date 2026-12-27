@@ -174,7 +174,7 @@ public final class MsdfVerificationTool {
             throw new IllegalStateException("Failed to render reference glyph " + glyphId, e);
         } finally {
             try {
-                face.setPixelSizes(0, font.getKey().getTargetPx());
+                CgFont.setSize(face, font.getKey().getTargetPx());
             } catch (Exception ignored) {
             }
             try {
