@@ -3,6 +3,8 @@ package com.crystalgraphics.harness.ui;
 import com.crystalgraphics.lifecycle.CgEngineLifecycle;
 import com.crystalgui.CrystalGuiPlugins;
 import com.crystalgui.core.storage.CrystalGuiStorage;
+import com.crystalgui.fs.project.ProjectProvider;
+import com.crystalgui.fs.project.WorkspaceProject;
 import com.crystalgraphics.net.CgNetwork;
 import com.crystalgraphics.platform.service.CgNetworkChannel;
 import com.crystalgraphics.trace.CgTrace;
@@ -46,12 +48,12 @@ import java.util.function.BiConsumer;
 public final class HarnessServer {
 
     /** The scratch project's id, which a saved resource names it by. */
-    public static final String PROJECT_ID = "harness.scratch";
+    public static final String PROJECT_ID = "scratch";
 
     /** Overrides the script class filter: a prefix list, {@code unsafe} for {@link ScriptPolicy#UNSAFE}, or {@code none}. */
     public static final String POLICY_PROPERTY = "cgui.harness.scriptPolicy";
 
-    /** Opens this folder as the project in place of the scratch one. Its name and id are the folder's, and nothing is seeded. */
+    /** Serves this folder as a project too. Its name and id are the folder's, and nothing is seeded in it. */
     public static final String PROJECT_PROPERTY = "crystalgraphics.harness.project";
 
     /**
@@ -74,13 +76,23 @@ public final class HarnessServer {
         LanguageRegistry.bootstrap();
         applyScriptPolicy();
         String chosen = System.getProperty(PROJECT_PROPERTY, "");
-        Path root = chosen.isEmpty() ? seedScratchProject() : Paths.get(chosen).toAbsolutePath().normalize();
-        String name = chosen.isEmpty() ? "Scratch" : root.getFileName().toString();
+        Path projects = CrystalGuiStorage.projectsIn(Paths.get(".").toAbsolutePath().normalize()).normalize();
+        seedScratchProject(projects.resolve(PROJECT_ID));
+        // A folder inside the projects directory is served already
+        Path other = chosen.isEmpty() ? null : Paths.get(chosen).toAbsolutePath().normalize();
         // ALLOW_ALL: there is no other player to guard against, and DENY_ALL is the default so a real host chooses
-        workspace = new WorkspaceHost(chosen.isEmpty() ? PROJECT_ID : name, name, new WorkspaceHost.Host() {
-            @Override public Path root() { return root; }
+        workspace = new WorkspaceHost(new WorkspaceHost.Host() {
+            @Override public Path root() { return projects; }
             @Override public WorkspacePermission permission() { return WorkspacePermission.ALLOW_ALL; }
             @Override public WorkspaceActor actorFor(Object peer) { return WorkspaceActor.LOCAL; }
+
+            @Override
+            public List<ProjectProvider> providers() {
+                if (other == null || projects.equals(other.getParent())) return List.of();
+                String name = other.getFileName().toString();
+                WorkspaceProject opened = new WorkspaceProject(name, name, other);
+                return List.of(() -> List.of(opened));
+            }
         });
         // Before the server end opens: a contribution binds to the connections opened after it
         workspace.contribute();
@@ -140,8 +152,7 @@ public final class HarnessServer {
     }
 
     /** {@code crystalgui/projects/scratch/}, outside {@code harness-output/}, which a clean deletes. */
-    private static Path seedScratchProject() {
-        Path root = CrystalGuiStorage.projectsIn(Paths.get(".").toAbsolutePath().normalize()).resolve("scratch").normalize();
+    private static void seedScratchProject(Path root) {
         try {
             Files.createDirectories(root.resolve("src"));
             writeIfAbsent(root.resolve("README.md"), "# Scratch project\n\nEdit these on disk, then save here to see a conflict.\n");
@@ -168,7 +179,6 @@ public final class HarnessServer {
         } catch (IOException e) {
             throw new IllegalStateException("could not create the scratch project at " + root, e);
         }
-        return root;
     }
 
     /** A channel whose two ends are this process: what the client sends arrives from the player, and back. */
