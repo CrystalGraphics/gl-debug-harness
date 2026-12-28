@@ -28,7 +28,9 @@ import com.crystalgraphics.job.CgJobLane;
 import com.crystalgraphics.lifecycle.CgGraphicsLifecycle;
 import com.crystalgraphics.lwjgl3.ClipboardGlfw;
 import com.crystalgraphics.lwjgl3.InputGlfw;
+import com.crystalgraphics.platform.CgDesktopLibrary;
 import com.crystalgraphics.platform.input.CgClipboard;
+import org.lwjgl.glfw.GLFWNativeWin32;
 import com.crystalgraphics.platform.input.CgInput;
 import com.crystalgraphics.trace.CgTrace;
 import com.crystalgraphics.util.trace.CgChannels;
@@ -124,6 +126,9 @@ public final class PlatformServiceHarness implements CgPlatformService {
         CgDepthConvention.world(true);
         CgPlatform.provide(CgInput.HOST, new InputGlfw(HarnessWindow::handle));
         CgPlatform.provide(CgClipboard.HOST, new ClipboardGlfw(HarnessWindow::handle));
+        // Over the toolkit's clipboard, where the library is on the classpath and loads (Windows so far)
+        CgDesktopLibrary.installIfPresent(() -> HarnessWindow.handle() == 0 ? 0
+                : GLFWNativeWin32.glfwGetWin32Window(HarnessWindow.handle()));
         // No Minecraft: pictures draw with the engine's own canvas, so everything above the draw point runs as in game
         // -Dcrystalgraphics.pictures.twoClears=true: drawn over black and white, as a GUI that writes alpha raw
         CgPlatform.provide(CgHostPictures.HOST, new CgStandInPictures(Boolean.getBoolean("crystalgraphics.pictures.twoClears")));
