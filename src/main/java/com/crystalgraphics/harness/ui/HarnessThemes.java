@@ -1,6 +1,6 @@
 package com.crystalgraphics.harness.ui;
 
-import com.crystalgui.core.settings.Preferences;
+import com.crystalgui.core.settings.UserSettings;
 import com.crystalgui.style.StyleEngine;
 import com.crystalgui.style.theme.ThemeRegistry;
 import com.crystalgui.style.theme.UiThemeManager;
@@ -64,7 +64,7 @@ public final class HarnessThemes {
         choose(theme, false);
         String scheme = System.getProperty(SCHEME_PROPERTY);
         if (scheme != null && !"none".equalsIgnoreCase(scheme)) choose(scheme, true);
-        themes.followPreferences();
+        themes.followUserSettings();
     }
 
     private static void choose(String id, boolean scheme) {
@@ -79,7 +79,7 @@ public final class HarnessThemes {
                     + "the reason. Is -Pharness.assetRoots pointing at the mod's src/main/resources?");
             return;
         }
-        Preferences.update(p -> p.with(scheme ? Preferences.SCHEME : Preferences.THEME, id));
+        UserSettings.update(p -> p.with(scheme ? UserSettings.SCHEME : UserSettings.THEME, id));
         LOGGER.info("[HarnessThemes] " + what + " '" + id + "': registered and chosen. If it does not show, its @id "
                 + "is not its file's path");
     }
