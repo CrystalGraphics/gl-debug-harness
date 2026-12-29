@@ -30,7 +30,7 @@ import com.crystalgraphics.api.material.CgMaterial;
 import com.crystalgraphics.api.mesh.CgMeshLoader;
 import com.crystalgraphics.api.mesh.CgSkeletalMesh;
 import com.crystalgraphics.asset.codec.CgAssetYaml;
-import com.crystalgraphics.audio.CgAudioEngine;
+import com.crystalgraphics.media.audio.CgAudioEngine;
 import com.crystalgraphics.camera.CgCameraPose;
 import com.crystalgraphics.camera.CgCameraSystem;
 import com.crystalgraphics.frame.CgTickFunction;

@@ -33,7 +33,7 @@ import com.crystalgraphics.harness.FrameInfo;
 import com.crystalgraphics.harness.InteractiveSceneLifecycle;
 import com.crystalgraphics.harness.config.HarnessContext;
 import com.crystalgraphics.harness.util.HarnessFontUtil;
-import com.crystalgraphics.image.codec.webp.CgWebpMux;
+import com.crystalgraphics.media.image.codec.webp.CgWebpMux;
 import com.crystalgraphics.render.stage.CgRenderStage;
 import com.crystalgraphics.text.style.CgTextStyle;
 

@@ -20,9 +20,9 @@ import com.crystalgraphics.harness.FrameInfo;
 import com.crystalgraphics.harness.InteractiveSceneLifecycle;
 import com.crystalgraphics.harness.config.HarnessContext;
 import com.crystalgraphics.harness.util.HarnessFontUtil;
-import com.crystalgraphics.image.CgImage;
-import com.crystalgraphics.image.CgImages;
-import com.crystalgraphics.image.codec.webp.CgWebpMux;
+import com.crystalgraphics.media.image.CgImage;
+import com.crystalgraphics.media.image.CgImages;
+import com.crystalgraphics.media.image.codec.webp.CgWebpMux;
 import com.crystalgraphics.render.stage.CgRenderStage;
 
 /**

@@ -17,7 +17,7 @@ import com.crystalgraphics.api.paint.effect.CgShadow;
 import com.crystalgraphics.api.paint.gradient.CgGradient;
 import com.crystalgraphics.api.paint.pattern.CgGrid;
 import com.crystalgraphics.api.text.CgText;
-import com.crystalgraphics.audio.CgAudioEngine;
+import com.crystalgraphics.media.audio.CgAudioEngine;
 import com.crystalgraphics.api.vector.CgCornerRadii;
 import com.crystalgraphics.render.ui.path.CgPathCache;
 import com.crystalgraphics.api.vector.CgVectorPath;
