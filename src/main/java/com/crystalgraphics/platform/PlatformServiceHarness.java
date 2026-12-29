@@ -127,7 +127,7 @@ public final class PlatformServiceHarness implements CgPlatformService {
         CgPlatform.provide(CgInput.HOST, new InputGlfw(HarnessWindow::handle, HarnessWindow::focused));
         CgPlatform.provide(CgClipboard.HOST, new ClipboardGlfw(HarnessWindow::handle));
         // Over the toolkit's clipboard, where the library is on the classpath and loads (Windows so far)
-        CgDesktopLibrary.installIfPresent(GlfwNativeWindow.of(HarnessWindow::handle));
+        CgDesktopLibrary.installIfPresent(GlfwNativeWindow.of(HarnessWindow::handle), GlfwNativeWindow::display);
         // No Minecraft: pictures draw with the engine's own canvas, so everything above the draw point runs as in game
         // -Dcrystalgraphics.pictures.twoClears=true: drawn over black and white, as a GUI that writes alpha raw
         CgPlatform.provide(CgHostPictures.HOST, new CgStandInPictures(Boolean.getBoolean("crystalgraphics.pictures.twoClears")));
