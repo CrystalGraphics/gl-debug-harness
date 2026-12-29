@@ -55,6 +55,8 @@ dependencies {
 
     // Every clipboard format and drops from other programs
     runtimeOnly("com.crystalgraphics:desktop-host:1.0.0")
+    // AVIF, which core decodes
+    runtimeOnly("com.crystalgraphics:media:1.0.0")
 
     api("org.joml:joml:${rootProject.findProperty("jomlVersion") ?: "1.10.8"}")
     implementation("com.google.code.findbugs:jsr305:3.0.2")
