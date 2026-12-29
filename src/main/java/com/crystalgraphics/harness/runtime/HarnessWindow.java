@@ -71,6 +71,7 @@ public final class HarnessWindow {
     private static int framebufferWidth;
     private static int framebufferHeight;
     private static boolean resized;
+    private static volatile boolean focused = true;
 
     private static final ArrayDeque<CgSystemInput.Keyboard.Event> keyboard = new ArrayDeque<>();
     private static final ArrayDeque<CgSystemInput.Mouse.Event> mouse = new ArrayDeque<>();
@@ -290,6 +291,7 @@ public final class HarnessWindow {
                     (float) -dy, -1L));
         });
 
+        GLFW.glfwSetWindowFocusCallback(window, (win, now) -> focused = now);
         setIcon();
         // Background runs (gates, sweeps) never show the window: no white first frame raised over the user's.
         if (!Boolean.getBoolean("crystalgraphics.harness.background")) GLFW.glfwShowWindow(window);
@@ -332,6 +334,11 @@ public final class HarnessWindow {
             for (ByteBuffer b : pixels) MemoryUtil.memFree(b);
             images.free();
         }
+    }
+
+    /** Whether the window has the keyboard, as its focus callback last said. Any thread. */
+    public static boolean focused() {
+        return focused;
     }
 
     /** The GLFW handle, or 0 before {@link #create}. What the platform's input and cursor services read. */

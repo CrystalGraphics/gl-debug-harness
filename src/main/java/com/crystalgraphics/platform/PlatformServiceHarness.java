@@ -124,7 +124,7 @@ public final class PlatformServiceHarness implements CgPlatformService {
         // The harness draws as the engine does, its window included: Unreal's reversed Z
         CgDepthConvention.host(true);
         CgDepthConvention.world(true);
-        CgPlatform.provide(CgInput.HOST, new InputGlfw(HarnessWindow::handle));
+        CgPlatform.provide(CgInput.HOST, new InputGlfw(HarnessWindow::handle, HarnessWindow::focused));
         CgPlatform.provide(CgClipboard.HOST, new ClipboardGlfw(HarnessWindow::handle));
         // Over the toolkit's clipboard, where the library is on the classpath and loads (Windows so far)
         CgDesktopLibrary.installIfPresent(GlfwNativeWindow.of(HarnessWindow::handle));
