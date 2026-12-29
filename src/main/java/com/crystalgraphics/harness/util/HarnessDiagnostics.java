@@ -27,9 +27,6 @@ public  class HarnessDiagnostics {
 
         String nativeLibPath = System.getProperty("java.library.path", "(not set)");
         LOGGER.info("[Harness] java.library.path: " + nativeLibPath);
-
-        String ftNativePath = System.getProperty("freetype.harfbuzz.native.path", "(not set)");
-        LOGGER.info("[Harness] freetype.harfbuzz.native.path: " + ftNativePath);
     }
 
     private HarnessDiagnostics() { }

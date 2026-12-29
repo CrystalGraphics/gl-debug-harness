@@ -75,7 +75,6 @@ public final class CapabilityReport implements HarnessSceneLifecycle {
                 pw.println("os.name:           " + System.getProperty("os.name"));
                 pw.println("os.arch:           " + System.getProperty("os.arch"));
                 pw.println("java.library.path: " + System.getProperty("java.library.path", "(not set)"));
-                pw.println("native path:       " + System.getProperty("freetype.harfbuzz.native.path", "(not set)"));
                 pw.println();
 
                 pw.println("=== End Capability Report ===");
