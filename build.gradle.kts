@@ -53,8 +53,8 @@ dependencies {
     // Tier 1 for Vulkan: the tracked backend's GLSL compiler, for --device=tracked.
     implementation("com.crystalgraphics:vulkan:1.0.0")
 
-    // Every clipboard format and drops from other programs, from a checkout of the Natives repository
-    if (providers.gradleProperty("crystalNativesDir").isPresent) runtimeOnly("com.crystalgraphics:desktop-host:1.0.0")
+    // Every clipboard format and drops from other programs
+    runtimeOnly("com.crystalgraphics:desktop-host:1.0.0")
 
     api("org.joml:joml:${rootProject.findProperty("jomlVersion") ?: "1.10.8"}")
     implementation("com.google.code.findbugs:jsr305:3.0.2")
