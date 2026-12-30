@@ -53,6 +53,7 @@ import com.crystalgraphics.harness.scene.test.CgSkinnedMeshTestScene;
 import com.crystalgraphics.harness.scene.test.CgSkinnedPlayScene;
 import com.crystalgraphics.harness.scene.test.CgMultiDrawTestScene;
 import com.crystalgraphics.harness.scene.test.CgCookedTextureTestScene;
+import com.crystalgraphics.harness.scene.test.CgMediaTestScene;
 import com.crystalgraphics.harness.scene.test.CgSamplerBindingTestScene;
 import com.crystalgraphics.harness.scene.test.CgFlipbookTestScene;
 import com.crystalgraphics.harness.scene.test.CgGlobalParametersTestScene;
@@ -460,6 +461,20 @@ public final class SceneRegistry {
                 .clearColor(0f, 0f, 0f, 1.0f)
                 .build(),
             () -> new CgCookedTextureTestScene()
+        );
+
+        reg.register(
+            SceneDescriptor.builder("media").checksPixels()
+                .description("Video frames of each layout (planar, NV12, 10 bit, P010, 4:4:4, PQ) converted on the GPU and read back, and one H.264 file through CgMediaPlayer.frame()")
+                .lifecycleMode(SceneDescriptor.LifecycleMode.MANAGED)
+                .category(SceneDescriptor.Category.SCENE)
+                .needsFbo(true)
+                .needsDepthBuffer(false)
+                .defaultWidth(520)
+                .defaultHeight(72)
+                .clearColor(0f, 0f, 0f, 1.0f)
+                .build(),
+            () -> new CgMediaTestScene()
         );
 
         reg.register(
