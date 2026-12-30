@@ -237,10 +237,10 @@ public class CgMediaTestScene implements HarnessSceneLifecycle {
             return;
         }
         List<String> wrong = new ArrayList<>();
-        // The test's quad shows a texture's first row at its top: the video's bottom
+        // The test's quad shows a texture's first row at its top, as the canvas draws an image
         for (int q = 0; q < LAYOUTS.length; q++) {
-            check(wrong, LAYOUTS[q].name() + " bottom", picture.getRGB(left(q) + W / 2, MARGIN + H / 4), BOTTOM);
-            check(wrong, LAYOUTS[q].name() + " top", picture.getRGB(left(q) + W / 2, MARGIN + 3 * H / 4), TOP);
+            check(wrong, LAYOUTS[q].name() + " top", picture.getRGB(left(q) + W / 2, MARGIN + H / 4), TOP);
+            check(wrong, LAYOUTS[q].name() + " bottom", picture.getRGB(left(q) + W / 2, MARGIN + 3 * H / 4), BOTTOM);
         }
         int grey = picture.getRGB(left(LAYOUTS.length) + W / 2, MARGIN + H / 2);
         int r = grey >> 16 & 0xFF, g = grey >> 8 & 0xFF, b = grey & 0xFF;
