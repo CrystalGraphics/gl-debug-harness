@@ -132,21 +132,21 @@ public class CgMediaTestScene implements HarnessSceneLifecycle {
         return picture[0];
     }
 
-    /** A red square an ASS event draws from 10, 10 to 30, 30 of a 96 by 64 picture. */
+    /**
+     * A red square an ASS event draws from 10, 10 to 30, 30 of a 96 by 64 picture, shown at twice that: the picture
+     * is composed at the size shown.
+     */
     private CgTexture subtitled() {
         subtitled = CgMedia.open("harness:media/ass.mkv");
         CgRecording recording = new CgRecording();
         CgTexture picture = null;
-        int drawn = 0;
-        for (long until = System.currentTimeMillis() + 5000; drawn < 20 && System.currentTimeMillis() < until; pause()) {
+        // Long enough for libass to read the system's fonts, which nothing here is told of
+        for (long until = System.currentTimeMillis() + 3000; System.currentTimeMillis() < until; pause()) {
             CgJobLoop.current().drain();
             if (subtitled.textTracks().isEmpty()) continue;
             subtitled.textTrack(0);
-            CgTexture shown = subtitled.frame(recording);
-            if (shown != null) {
-                picture = shown;
-                drawn++;
-            }
+            CgTexture shown = subtitled.frame(recording, 192, 128);
+            if (shown != null) picture = shown;
         }
         CgRenderer.executeNow(recording);
         return picture;
@@ -302,6 +302,8 @@ public class CgMediaTestScene implements HarnessSceneLifecycle {
         CgTexture file = textures.get(LAYOUTS.length + 1), thumbnail = textures.get(LAYOUTS.length + 2);
         if (textures.get(LAYOUTS.length + 3) == null) {
             wrong.add("the subtitled file gave no picture");
+        } else if (textures.get(LAYOUTS.length + 3).getWidth() != 192) {
+            wrong.add("the subtitled picture is " + textures.get(LAYOUTS.length + 3).getWidth() + " wide, not 192");
         } else {
             check(wrong, "the subtitle", picture.getRGB(left(LAYOUTS.length + 3) + 13, MARGIN + 15), new int[] {255, 0, 0});
         }
