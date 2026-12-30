@@ -31,6 +31,9 @@ public class CgMediaBenchScene implements InteractiveSceneLifecycle {
             (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
     private final List<CgMediaPlayer> players = new ArrayList<>();
     private final long[] nanos = new long[1 << 14];
+    private static final boolean SEEKS = Boolean.getBoolean("crystalgraphics.harness.media.seeks");
+    private final List<Long> seeks = new ArrayList<>();
+    private long seekStarted;
     private int frames, measured;
     private long allocated, droppedBefore;
 
@@ -45,6 +48,7 @@ public class CgMediaBenchScene implements InteractiveSceneLifecycle {
 
     @Override
     public void render(HarnessContext ctx, FrameInfo frame) {
+        if (SEEKS) seek(frame);
         long bytes = threads.getCurrentThreadAllocatedBytes(), start = System.nanoTime();
         CgRecording recording = new CgRecording();
         for (int i = 0; i < players.size(); i++) players.get(i).frame(recording);
@@ -56,6 +60,20 @@ public class CgMediaBenchScene implements InteractiveSceneLifecycle {
         } else if (measured < nanos.length) {
             nanos[measured++] = took;
             allocated += bytes;
+        }
+    }
+
+    /** Every second a seek somewhere else in the first player, timed until its picture is ready. */
+    private void seek(FrameInfo frame) {
+        CgMediaPlayer player = players.get(0);
+        if (seekStarted != 0 && !player.seeking()) {
+            seeks.add(System.nanoTime() - seekStarted);
+            seekStarted = 0;
+        }
+        if (seekStarted == 0 && frame.getFrameNumber() % 120 == 0 && player.duration() > 0) {
+            // A different place each time, mid-way between keyframes as often as not
+            player.seek(player.duration() * (seeks.size() * 37 % 100) / 100.0);
+            seekStarted = System.nanoTime();
         }
     }
 
@@ -78,6 +96,12 @@ public class CgMediaBenchScene implements InteractiveSceneLifecycle {
                     sorted[measured * 95 / 100] / 1e6, allocated / measured, dropped() - droppedBefore,
                     players.isEmpty() ? 0 : players.get(0).videoWidth(),
                     players.isEmpty() ? 0 : players.get(0).videoHeight());
+        }
+        if (!seeks.isEmpty()) {
+            Long[] sorted2 = seeks.toArray(new Long[0]);
+            Arrays.sort(sorted2);
+            System.out.printf("[media-bench] seeks=%d median=%.0fms worst=%.0fms%n", sorted2.length,
+                    sorted2[sorted2.length / 2] / 1e6, sorted2[sorted2.length - 1] / 1e6);
         }
         players.forEach(CgMediaPlayer::release);
     }
