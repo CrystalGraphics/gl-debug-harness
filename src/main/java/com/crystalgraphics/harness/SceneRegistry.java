@@ -53,6 +53,7 @@ import com.crystalgraphics.harness.scene.test.CgSkinnedMeshTestScene;
 import com.crystalgraphics.harness.scene.test.CgSkinnedPlayScene;
 import com.crystalgraphics.harness.scene.test.CgMultiDrawTestScene;
 import com.crystalgraphics.harness.scene.test.CgCookedTextureTestScene;
+import com.crystalgraphics.harness.scene.test.CgMediaBenchScene;
 import com.crystalgraphics.harness.scene.test.CgMediaTestScene;
 import com.crystalgraphics.harness.scene.test.CgSamplerBindingTestScene;
 import com.crystalgraphics.harness.scene.test.CgFlipbookTestScene;
@@ -461,6 +462,17 @@ public final class SceneRegistry {
                 .clearColor(0f, 0f, 0f, 1.0f)
                 .build(),
             () -> new CgCookedTextureTestScene()
+        );
+
+        reg.register(
+            SceneDescriptor.builder("media-bench")
+                .description("What looping video players cost the drawing thread: -Dcrystalgraphics.harness.media.players=N")
+                .lifecycleMode(SceneDescriptor.LifecycleMode.INTERACTIVE)
+                .category(SceneDescriptor.Category.SCENE)
+                .needsFbo(false)
+                .needsDepthBuffer(false)
+                .build(),
+            () -> new CgMediaBenchScene()
         );
 
         reg.register(
