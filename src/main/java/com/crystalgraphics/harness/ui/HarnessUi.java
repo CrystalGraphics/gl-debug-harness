@@ -269,6 +269,7 @@ public final class HarnessUi implements CgSystemInput.Keyboard, CgSystemInput.Mo
             CgScreens.Host {
 
         private static final HarnessHost INSTANCE = new HarnessHost();
+        /** The client's and the server's thread alike: the harness's server runs on the render thread. */
         private static volatile CgGameThreads.Binding client;
         private static volatile Path installation;
         private static volatile HarnessUi ui;
@@ -289,7 +290,7 @@ public final class HarnessUi implements CgSystemInput.Keyboard, CgSystemInput.Mo
         }
 
         @Override public CgGameThreads.Binding client() { return client; }
-        @Override public CgGameThreads.Binding server() { return null; }
+        @Override public CgGameThreads.Binding server() { return client; }
         @Override public Path game() { return installation; }
         @Override public Path world() { return null; }
 
