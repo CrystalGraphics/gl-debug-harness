@@ -629,6 +629,7 @@ public final class InteractiveSceneRunner implements CaptureCallback {
             ctx.setProjection(HarnessProjectionUtil.perspective(vp.getWidth(), vp.getHeight()));
         }
         long now = System.nanoTime();
+        if (ui != null && loadingAt != 0L) ui.tickLoading((float) ((now - loadingAt) / 1e9));
         if (!FrameClock.fixed() && loadingAt != 0L) loadingSeconds += (now - loadingAt) / 1e9;
         loadingAt = now;
         CgFrameClock.set(loadingSeconds);

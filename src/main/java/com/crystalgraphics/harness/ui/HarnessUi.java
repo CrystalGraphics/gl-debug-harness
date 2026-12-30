@@ -205,6 +205,11 @@ public final class HarnessUi implements CgSystemInput.Keyboard, CgSystemInput.Mo
         server.tick(frame.getDeltaTime());
     }
 
+    /** A frame of the loading screen: the server ticks on, or a request sent from a scene's init times out. The runtime's. */
+    public void tickLoading(float deltaSeconds) {
+        server.tick(deltaSeconds);
+    }
+
     /** Each frame, after the GUI stages: the probe {@link #afterFrames} set. The runtime's. */
     public void afterFrame(FrameInfo frame) {
         Consumer<FrameInfo> after = afterFrames;
