@@ -38,7 +38,8 @@ import java.util.List;
 /**
  * Video pictures on the GPU: made-up frames of each layout (planar, NV12, 10 bit, P010, 4:4:4), red over blue, converted
  * and read back; a PQ grey tone mapped; one H.264 file decoded and drawn through {@code CgMediaPlayer.frame()}, and one with an ASS track drawn over it.
- * Prints {@code [media] PASS} or {@code FAIL}; run it on {@code gl} and {@code vulkan}.
+ * Prints {@code [media] PASS} or {@code FAIL}; run it on {@code gl} and {@code vulkan}, and on Windows with
+ * {@code -Dcrystalgraphics.media.hardware=on} too, where the file's picture stays on the card (zero copy).
  */
 public class CgMediaTestScene implements HarnessSceneLifecycle {
 
@@ -117,6 +118,14 @@ public class CgMediaTestScene implements HarnessSceneLifecycle {
                 while (picture[0] == null && player.error() == null && System.currentTimeMillis() < until) {
                     picture[0] = player.frame(recording);
                     Thread.sleep(5);
+                }
+                // Again from a seek: only what is decoded once something draws stays on the card, where it can
+                for (double to : new double[] {0.5, 0}) {
+                    player.seek(to);
+                    for (long at = System.currentTimeMillis() + 1500; System.currentTimeMillis() < at; Thread.sleep(5)) {
+                        CgJobLoop.current().drain();
+                        player.frame(recording);
+                    }
                 }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
