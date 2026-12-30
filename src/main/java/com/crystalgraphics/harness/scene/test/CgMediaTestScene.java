@@ -94,7 +94,9 @@ public class CgMediaTestScene implements HarnessSceneLifecycle {
     private CgTexture show(CgVideoFrame frame) {
         CgVideoTexture picture = new CgVideoTexture();
         pictures.add(picture);
-        picture.show(frame);
+        CgRecording recording = new CgRecording();
+        picture.show(frame, recording);
+        CgRenderer.executeNow(recording);
         return picture.texture();
     }
 
@@ -102,17 +104,26 @@ public class CgMediaTestScene implements HarnessSceneLifecycle {
     private CgTexture decoded() {
         player = CgMedia.open("harness:media/h264-aac.mp4");
         long until = System.currentTimeMillis() + 5000;
-        CgTexture picture = null;
-        while (picture == null && player.error() == null && System.currentTimeMillis() < until) {
-            picture = player.frame();
+        CgRecording recording = new CgRecording();
+        CgTexture[] picture = new CgTexture[1];
+        Thread painter = new Thread(() -> {
             try {
-                Thread.sleep(5);
+                while (picture[0] == null && player.error() == null && System.currentTimeMillis() < until) {
+                    picture[0] = player.frame(recording);
+                    Thread.sleep(5);
+                }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                break;
             }
+        });
+        painter.start();
+        try {
+            painter.join();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
-        return picture;
+        CgRenderer.executeNow(recording);
+        return picture[0];
     }
 
     private static CgVideoFrame made(Layout layout) {
