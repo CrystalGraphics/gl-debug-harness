@@ -37,7 +37,7 @@ import java.util.List;
 
 /**
  * Video pictures on the GPU: made-up frames of each layout (planar, NV12, 10 bit, P010, 4:4:4), red over blue, converted
- * and read back; a PQ grey tone mapped; and one H.264 file decoded and drawn through {@code CgMediaPlayer.frame()}.
+ * and read back; a PQ grey tone mapped; one H.264 file decoded and drawn through {@code CgMediaPlayer.frame()}, and one with an ASS track drawn over it.
  * Prints {@code [media] PASS} or {@code FAIL}; run it on {@code gl} and {@code vulkan}.
  */
 public class CgMediaTestScene implements HarnessSceneLifecycle {
@@ -59,7 +59,7 @@ public class CgMediaTestScene implements HarnessSceneLifecycle {
 
     private final List<CgVideoTexture> pictures = new ArrayList<>();
     private final List<CgMaterialInstance> materials = new ArrayList<>();
-    private CgMediaPlayer player;
+    private CgMediaPlayer player, subtitled;
     private CgMesh square;
 
     @Override
@@ -82,6 +82,7 @@ public class CgMediaTestScene implements HarnessSceneLifecycle {
         textures.add(decoded());
         CgMediaPicture snapshot = snapshot();
         textures.add(thumbnail());
+        textures.add(subtitled());
 
         HarnessTarget target = HarnessTarget.create(w, h, false);
         target.bind();
@@ -129,6 +130,26 @@ public class CgMediaTestScene implements HarnessSceneLifecycle {
         }
         CgRenderer.executeNow(recording);
         return picture[0];
+    }
+
+    /** A red square an ASS event draws from 10, 10 to 30, 30 of a 96 by 64 picture. */
+    private CgTexture subtitled() {
+        subtitled = CgMedia.open("harness:media/ass.mkv");
+        CgRecording recording = new CgRecording();
+        CgTexture picture = null;
+        int drawn = 0;
+        for (long until = System.currentTimeMillis() + 5000; drawn < 20 && System.currentTimeMillis() < until; pause()) {
+            CgJobLoop.current().drain();
+            if (subtitled.textTracks().isEmpty()) continue;
+            subtitled.textTrack(0);
+            CgTexture shown = subtitled.frame(recording);
+            if (shown != null) {
+                picture = shown;
+                drawn++;
+            }
+        }
+        CgRenderer.executeNow(recording);
+        return picture;
     }
 
     private CgMediaPicture snapshot() {
@@ -278,7 +299,12 @@ public class CgMediaTestScene implements HarnessSceneLifecycle {
         if (r < 225 || r > 252 || Math.abs(r - g) > TOLERANCE || Math.abs(r - b) > TOLERANCE) {
             wrong.add("PQ white came out " + r + "," + g + "," + b);
         }
-        CgTexture file = textures.get(textures.size() - 2), thumbnail = textures.get(textures.size() - 1);
+        CgTexture file = textures.get(LAYOUTS.length + 1), thumbnail = textures.get(LAYOUTS.length + 2);
+        if (textures.get(LAYOUTS.length + 3) == null) {
+            wrong.add("the subtitled file gave no picture");
+        } else {
+            check(wrong, "the subtitle", picture.getRGB(left(LAYOUTS.length + 3) + 13, MARGIN + 15), new int[] {255, 0, 0});
+        }
         if (file == null) {
             wrong.add("the H.264 file gave no picture: " + (player.error() == null ? "in time" : player.error().message()));
         } else if (file.getWidth() != 96 || file.getHeight() != 64) {
@@ -318,6 +344,7 @@ public class CgMediaTestScene implements HarnessSceneLifecycle {
     @Override
     public void dispose() {
         if (player != null) player.release();
+        if (subtitled != null) subtitled.release();
         for (CgVideoTexture picture : pictures) picture.release();
         for (CgMaterialInstance m : materials) m.delete();
         if (square != null) square.release();
