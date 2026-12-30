@@ -35,7 +35,7 @@ import com.crystalgraphics.api.canvas.CgCanvas;
 public class CgTextColdScene implements InteractiveSceneLifecycle {
 
     private static final String[] LABELS = {
-            "Crystal Editor", "VFX Lab", "Frame Profiler", "Notes", "Widget Census", "Machine Example",
+            "Crystal", "VFX Lab", "Frame Profiler", "Notes", "Widget Census", "Machine Example",
             "Settings", "File Explorer", "Terminal", "Task Manager", "Calculator", "Paint",
     };
     private static final int MAX_FRAMES = 600;

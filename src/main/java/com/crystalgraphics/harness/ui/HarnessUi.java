@@ -55,7 +55,7 @@ import java.util.function.Predicate;
  * }</pre>
  *
  * <ul>
- *   <li>No key opens an application unasked (Escape, T and Left Alt open the desktop): the engine's applications (VFX Lab, Crystal Editor) are in the launcher on every scene,
+ *   <li>No key opens an application unasked (Escape, T and Left Alt open the desktop): the engine's applications (VFX Lab, Crystal) are in the launcher on every scene,
  *       on the scratch project {@link HarnessServer} serves, and a scene gives its own applications a key with {@code bind}. Nothing opens
  *       unasked, so the desktop Escape opens starts empty. A scene binding a key another binding has throws.</li>
  *   <li>A bound key whose application runs brings it forward, raised and given the keyboard, as a single-instance
