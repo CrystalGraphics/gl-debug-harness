@@ -11,7 +11,10 @@ import com.crystalgraphics.harness.HarnessSceneLifecycle;
 import com.crystalgraphics.harness.config.HarnessContext;
 import com.crystalgraphics.harness.tool.DeviceErrors;
 import com.crystalgraphics.harness.util.HarnessTarget;
+import com.crystalgraphics.job.CgJobLoop;
+import com.crystalgraphics.job.reply.CgReply;
 import com.crystalgraphics.media.CgMedia;
+import com.crystalgraphics.media.CgMediaPicture;
 import com.crystalgraphics.media.CgMediaPlayer;
 import com.crystalgraphics.media.gpu.CgVideoTexture;
 import com.crystalgraphics.media.video.CgVideoFrame;
@@ -77,6 +80,8 @@ public class CgMediaTestScene implements HarnessSceneLifecycle {
         for (Layout layout : LAYOUTS) textures.add(show(made(layout)));
         textures.add(show(pqGrey()));
         textures.add(decoded());
+        CgMediaPicture snapshot = snapshot();
+        textures.add(thumbnail());
 
         HarnessTarget target = HarnessTarget.create(w, h, false);
         target.bind();
@@ -88,7 +93,7 @@ public class CgMediaTestScene implements HarnessSceneLifecycle {
             target.unbind();
             target.delete();
         }
-        report(ctx, DeviceErrors.checkAndLog("media"), textures);
+        report(ctx, DeviceErrors.checkAndLog("media"), textures, snapshot);
     }
 
     private CgTexture show(CgVideoFrame frame) {
@@ -124,6 +129,32 @@ public class CgMediaTestScene implements HarnessSceneLifecycle {
         }
         CgRenderer.executeNow(recording);
         return picture[0];
+    }
+
+    private CgMediaPicture snapshot() {
+        CgReply<CgMediaPicture> reply = player.snapshot();
+        for (long until = System.currentTimeMillis() + 5000; !reply.isDone() && System.currentTimeMillis() < until; ) {
+            CgJobLoop.current().drain();
+            pause();
+        }
+        return reply.isDone() && reply.error() == null ? reply.result() : null;
+    }
+
+    private CgTexture thumbnail() {
+        CgTexture picture = null;
+        for (long until = System.currentTimeMillis() + 5000; picture == null && System.currentTimeMillis() < until; ) {
+            picture = player.thumbnails().at(0);
+            pause();
+        }
+        return picture;
+    }
+
+    private static void pause() {
+        try {
+            Thread.sleep(5);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private static CgVideoFrame made(Layout layout) {
@@ -224,7 +255,7 @@ public class CgMediaTestScene implements HarnessSceneLifecycle {
         return rec;
     }
 
-    private void report(HarnessContext ctx, boolean glErrors, List<CgTexture> textures) {
+    private void report(HarnessContext ctx, boolean glErrors, List<CgTexture> textures, CgMediaPicture snapshot) {
         if (glErrors || PlatformServiceHarness.validationErrors() > 0) {
             System.out.println("[media] FAIL: device errors, logged above");
             return;
@@ -247,11 +278,30 @@ public class CgMediaTestScene implements HarnessSceneLifecycle {
         if (r < 225 || r > 252 || Math.abs(r - g) > TOLERANCE || Math.abs(r - b) > TOLERANCE) {
             wrong.add("PQ white came out " + r + "," + g + "," + b);
         }
-        CgTexture file = textures.get(textures.size() - 1);
+        CgTexture file = textures.get(textures.size() - 2), thumbnail = textures.get(textures.size() - 1);
         if (file == null) {
             wrong.add("the H.264 file gave no picture: " + (player.error() == null ? "in time" : player.error().message()));
         } else if (file.getWidth() != 96 || file.getHeight() != 64) {
             wrong.add("the H.264 picture is " + file.getWidth() + "x" + file.getHeight());
+        }
+        // The first picture three ways: drawn by the shader, converted on the CPU, and as its thumbnail
+        if (file != null) {
+            int drawn = picture.getRGB(left(LAYOUTS.length + 1) + W / 2, MARGIN + H / 2);
+            int[] expected = {drawn >> 16 & 0xFF, drawn >> 8 & 0xFF, drawn & 0xFF};
+            if (snapshot == null || snapshot.width() != 96 || snapshot.height() != 64) {
+                wrong.add("no snapshot of the file");
+            } else {
+                int at = (32 * 96 + 48) * 4;
+                byte[] rgba = snapshot.rgba();
+                check(wrong, "the snapshot's middle", (rgba[at] & 0xFF) << 16 | (rgba[at + 1] & 0xFF) << 8
+                        | rgba[at + 2] & 0xFF, expected);
+            }
+            if (thumbnail == null || thumbnail.getWidth() != 160 || thumbnail.getHeight() != 107) {
+                wrong.add("no thumbnail of the file");
+            } else {
+                check(wrong, "the thumbnail's middle",
+                        picture.getRGB(left(LAYOUTS.length + 2) + W / 2, MARGIN + H / 2), expected);
+            }
         }
         System.out.println(wrong.isEmpty() ? "[media] PASS: every layout converts, and the file decodes"
                 : "[media] FAIL: " + String.join("; ", wrong));

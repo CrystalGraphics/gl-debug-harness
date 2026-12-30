@@ -482,7 +482,7 @@ public final class SceneRegistry {
                 .category(SceneDescriptor.Category.SCENE)
                 .needsFbo(true)
                 .needsDepthBuffer(false)
-                .defaultWidth(520)
+                .defaultWidth(592)
                 .defaultHeight(72)
                 .clearColor(0f, 0f, 0f, 1.0f)
                 .build(),
