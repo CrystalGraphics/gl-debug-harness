@@ -19,6 +19,8 @@ import com.crystalgraphics.platform.world.CgCameraManager;
 import com.crystalgraphics.harness.camera.HarnessCameraShake;
 import com.crystalgraphics.lwjgl3.GlfwCursorService;
 import com.crystalgraphics.lwjgl3.GlfwDisplayScale;
+import com.crystalgraphics.lwjgl3.GlfwHostWindow;
+import com.crystalgraphics.platform.service.CgHostWindow;
 import com.crystalgraphics.harness.runtime.HarnessWindow;
 import com.crystalgraphics.harness.runtime.RenderDoc;
 import com.crystalgraphics.platform.PlatformServiceHarness;
@@ -127,6 +129,7 @@ public final class FontDebugHarnessMain {
             // pictures and finds this through the slot; nothing here names either side of that.
             CgPlatform.provide(CgCursorService.SERVICE, new GlfwCursorService(HarnessWindow::handle));
             CgPlatform.provide(CgDisplayScale.SERVICE, new GlfwDisplayScale(HarnessWindow::handle));
+            CgPlatform.provide(CgHostWindow.HOST, new GlfwHostWindow(HarnessWindow::handle));
             // CgCameraShake's offset, applied by HarnessWorld while C has it on.
             CgPlatform.provide(CgCameraManager.HOST, HarnessCameraShake.INSTANCE);
             // The engine's sound, on the default device: what a scene's CgAudioEngine plays sequences and cues through.
