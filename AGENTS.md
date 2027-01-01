@@ -5,6 +5,27 @@
 
 ---
 
+## Launch with `tools/quicktest/harness.py`, not Gradle
+
+From CrystalGUI's root. Gradle only builds; java starts the scene.
+
+```bash
+python -I tools/quicktest/harness.py --build --mode=cgui-desktop --rhi=vulkan --seconds=5   # after editing Java
+python -I tools/quicktest/harness.py --mode=cgui-desktop --rhi=vulkan --seconds=5           # otherwise: no Gradle
+python -I tools/quicktest/harness.py -Dcrystalgraphics.harness.background=true -Xlog:gc --mode=cgui-gallery --seconds=5
+```
+
+| | |
+|---|---|
+| `--build` | needed after a **Java** change only. Without it the last build of any kind runs, and a newer source file is named |
+| Shaders, stylesheets, other assets | **no build**: read from the source `resources` folders and hot reloaded, so save while the window is open |
+| Arguments | `-D`, `-X` and agents go to the JVM; `-P` (`cgExample`, `harness.assetRoots`) to Gradle, and builds; the rest to the scene |
+| Builds beside it | safe: it runs from its own copy and takes Gradle's output locks while copying |
+| VFX kits | mounted only for a scene whose descriptor says `.playsKits()` |
+| Still `runHarness` | `-Pharness.downlevel=...` |
+
+The `./gradlew :gl-debug-harness:runHarness` commands below work too, with the same arguments inside `--args`.
+
 ## ⏱ `--seconds=N` — ALWAYS use this for an unattended run
 
 **An interactive scene runs until its window is closed. If nothing is going to close it, it never returns.**
