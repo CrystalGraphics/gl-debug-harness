@@ -39,6 +39,7 @@ public  class SceneDescriptor {
     private final float[] clearColor; // r,g,b,a
     private final boolean checksPixels;
     private final boolean playsKits;
+    private final boolean uiOnly;
 
     private SceneDescriptor(Builder b) {
         if (b.id == null || b.id.isEmpty()) {
@@ -61,6 +62,7 @@ public  class SceneDescriptor {
         this.clearColor = b.clearColor != null ? b.clearColor : new float[]{0.1f, 0.1f, 0.1f, 1.0f};
         this.checksPixels = b.checksPixels;
         this.playsKits = b.playsKits;
+        this.uiOnly = b.uiOnly;
     }
 
     public String getId() { return id; }
@@ -77,6 +79,7 @@ public  class SceneDescriptor {
 
     /** Whether the run mounts the VFX example kits (see the builder's). */
     public boolean playsKits() { return playsKits; }
+    public boolean uiOnly() { return uiOnly; }
 
     public static Builder builder(String id) {
         return new Builder(id);
@@ -94,6 +97,7 @@ public  class SceneDescriptor {
         private float[] clearColor;
         private boolean checksPixels;
         private boolean playsKits;
+        private boolean uiOnly;
 
         public Builder(String id) { this.id = id; }
 
@@ -118,6 +122,17 @@ public  class SceneDescriptor {
          * }</pre>
          */
         public Builder playsKits() { this.playsKits = true; return this; }
+
+        /**
+         * A scene about its UI: the loading screen waits only for CrystalGUI's and the harness's tasks, and the engine's
+         * 3D programs, assets and effects load after it hides ({@code -Dcrystalgraphics.harness.uiOnly=false} to load
+         * everything behind it for one run). Leave it off a scene that shows the world or times it.
+         *
+         * <pre>{@code
+         * SceneDescriptor.builder("cgui-desktop").description("...").lifecycleMode(INTERACTIVE).uiOnly().build()
+         * }</pre>
+         */
+        public Builder uiOnly() { this.uiOnly = true; return this; }
 
         public Builder description(String val) { this.description = val; return this; }
         public Builder lifecycleMode(LifecycleMode val) { this.lifecycleMode = val; return this; }

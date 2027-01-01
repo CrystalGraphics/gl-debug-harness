@@ -2,6 +2,7 @@ package com.crystalgraphics.harness;
 
 import java.util.Arrays;
 import java.util.ArrayList;
+import com.crystalgraphics.loading.CgLoadingScreen;
 import com.crystalgraphics.harness.scene.test.HarnessWorld;
 import com.crystalgraphics.render.scene.renderer.CgSceneRenderer;
 import com.crystalgraphics.render.view.CgView;
@@ -97,6 +98,9 @@ public final class FontDebugHarnessMain {
 
         LOGGER.info("[Harness] Selected mode: " + mode);
         mountKits(entry.getDescriptor());
+        if (entry.getDescriptor().uiOnly() && !"false".equals(System.getProperty("crystalgraphics.harness.uiOnly"))) {
+            CgLoadingScreen.waitOnly(id -> id.startsWith("crystalgui") || id.startsWith("harness") || id.startsWith("loading:"));
+        }
         // Its kits' VFX rehearsal is about 20 s behind the screen
         if ("skinned-play".equals(mode) && System.getProperty("crystalgraphics.vfx.rehearse") == null) {
             System.setProperty("crystalgraphics.vfx.rehearse", "false");
