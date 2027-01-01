@@ -134,7 +134,10 @@ public final class InteractiveSceneRunner implements CaptureCallback {
      */
     private static final int TARGET_FPS = Integer.getInteger("crystalgraphics.harness.fps", 120);
 
-    /** The rate of a window nobody is at: a left-open one at the full rate costs most of a core. */
+    /**
+     * The rate of a window nobody is at: a left-open one at the full rate costs most of a core. Never while loading: a
+     * load task's render part runs a slice a frame, so a quarter of the frames is a screen several times as long.
+     */
     private static final int IDLE_FPS = 30;
 
     /** A run that measures or captures keeps its rate, focused or not: timed, profiled, benched, captured, or paced by hand. */
@@ -142,7 +145,8 @@ public final class InteractiveSceneRunner implements CaptureCallback {
             .anyMatch(name -> System.getProperty("crystalgraphics.harness." + name) != null);
 
     private static int frameRate() {
-        return KEEPS_RATE || HarnessDeadline.isArmed() || HarnessWindow.isFocused() ? TARGET_FPS : IDLE_FPS;
+        return KEEPS_RATE || HarnessDeadline.isArmed() || HarnessWindow.isFocused()
+                || CgLoadingScreen.shown() || CgLoadPlan.get().busy() ? TARGET_FPS : IDLE_FPS;
     }
 
     /** Frames discarded before {@code -Dcrystalgraphics.harness.profile} starts counting: the first
