@@ -109,8 +109,9 @@ public  class SceneDescriptor {
         public Builder checksPixels() { this.checksPixels = true; return this; }
 
         /**
-         * A scene playing the VFX example kits: their folders ({@code harness.kitRoots}) are mounted for it. Every other
-         * scene starts without them, since the loading screen waits on all their assets.
+         * A scene playing kits: the engine's character kit ({@code gokukit}, with its actor prefabs) and the VFX example
+         * kits' folders ({@code harness.kitRoots}) are mounted for it. Every other scene starts without them, since the
+         * loading screen waits on all their assets.
          *
          * <pre>{@code
          * SceneDescriptor.builder("vfx-kit-play").description("...").lifecycleMode(INTERACTIVE).playsKits().build()

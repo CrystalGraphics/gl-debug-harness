@@ -1,19 +1,9 @@
 package com.crystalgraphics.harness.runtime;
 
-import com.crystalgraphics.platform.rhi.CgExternalTarget;
 import com.crystalgraphics.render.host.CgStageHost;
-import com.crystalgraphics.platform.rhi.format.CgFormat;
-import com.crystalgraphics.gpu.resource.CgTextureDesc;
-import com.crystalgraphics.api.texture.CgTextures;
-import com.crystalgraphics.gpu.resource.CgTexture2D;
-import com.crystalgraphics.render.graph.CgExecutor;
 import com.crystalgraphics.harness.camera.HUDRenderer;
 import com.crystalgraphics.harness.config.HarnessContext;
-import com.crystalgraphics.render.CgFrameClock;
-import com.crystalgraphics.api.canvas.CgCanvas;
 import com.crystalgraphics.render.stage.CgRenderStage;
-import com.crystalgraphics.render.precache.CgPipelinePrecache;
-import com.crystalgraphics.text.cache.CgFontRegistry;
 
 import java.util.logging.Logger;
 
@@ -35,8 +25,6 @@ public final class OverlayPipeline {
     private CgRenderStage.Registration hudStage;
     /** The context of the firing under way, for the HUD text. */
     private HarnessContext firing;
-    /** {@link #warmHud}'s, drawn at once into its scratch target. */
-    private final CgCanvas warmCanvas = new CgCanvas();
 
     /**
      * Creates the overlay pipeline owning the given HUD renderer.
@@ -94,48 +82,9 @@ public final class OverlayPipeline {
     }
 
 
-    /** {@link #warmHud}'s target: drawn into, never read. */
-    private CgTexture2D hudWarmColour;
-    private CgExternalTarget hudWarmTarget;
-    private static final int HUD_WARM_FRAMES = 240;
-    private int hudWarmQuiet, hudWarmFrames;
-    private long hudWarmFrame = -1;
-
-    /**
-     * Draws the HUD text into a scratch target behind the loading screen, which draws no overlay: its font at the
-     * window's size and its glyphs are made before it shows, once the engine's precache has built: drawn sooner, its
-     * text pipelines build at the draw. Once a frame, since glyphs land at a frame's tick; true
-     * once three frames' draws in a row left no glyph pending, or after {@link #HUD_WARM_FRAMES}, should glyph work for
-     * others never go quiet.
-     */
-    public boolean warmHud(HarnessContext ctx) {
-        long frame = CgFrameClock.frameIndex();
-        if (frame == hudWarmFrame) return false;
-        hudWarmFrame = frame;
-        if (CgPipelinePrecache.remaining() > 0) return false;
-        if (++hudWarmFrames > HUD_WARM_FRAMES) return true;
-        if (hudWarmTarget == null) {
-            hudWarmColour = CgTextures.of("harness_hud_warm", CgTextureDesc.of(16, 16, CgFormat.RGBA8_UNORM));
-            hudWarmTarget = CgTextures.target("harness_hud_warm", hudWarmColour, null);
-        }
-        // In the window's pixels, so its font and glyphs are the window's size
-        try (CgExecutor.Into ignored = CgExecutor.into(hudWarmTarget)) {
-            warmCanvas.beginNow(ctx.getScreenWidth(), ctx.getScreenHeight());
-            hudRenderer.render(warmCanvas, ctx);
-            warmCanvas.end();
-        }
-        hudWarmQuiet = CgFontRegistry.get().getPendingAsyncGlyphCount() == 0 ? hudWarmQuiet + 1 : 0;
-        return hudWarmQuiet >= 3;
-    }
-
-    /** Releases the HUD's stage, its warm target and its renderer: at the runner's shutdown. */
+    /** Releases the HUD's stage and its renderer: at the runner's shutdown. */
     public void delete() {
         if (hudStage != null) hudStage.close();
-        if (hudWarmTarget != null) {
-            hudWarmColour.release();
-            hudWarmColour = null;
-            hudWarmTarget = null;
-        }
         hudRenderer.delete();
         LOGGER.info("[OverlayPipeline] All overlay renderers deleted.");
     }

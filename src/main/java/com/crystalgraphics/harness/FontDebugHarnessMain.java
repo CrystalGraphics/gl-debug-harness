@@ -206,11 +206,17 @@ public final class FontDebugHarnessMain {
         }
     }
 
-    /** Takes the kit folders out of the asset roots for a scene that plays none, before anything reads them. */
+    /**
+     * Leaves the kits unmounted for a scene that plays none, before anything reads them: the engine's own character kit,
+     * whose actor prefabs would otherwise load behind the loading screen, and the kit folders.
+     */
     private static void mountKits(SceneDescriptor scene) {
+        if (scene.playsKits()) return;
+        String skipped = System.getProperty("crystalgraphics.assets.skip", "");
+        System.setProperty("crystalgraphics.assets.skip", skipped.isEmpty() ? "gokukit" : skipped + ",gokukit");
         String kits = System.getProperty("harness.kitRoots");
         String roots = System.getProperty("crystalgraphics.resourceOverrideDirs");
-        if (scene.playsKits() || kits == null || roots == null) return;
+        if (kits == null || roots == null) return;
         List<String> kept = new ArrayList<>(Arrays.asList(roots.split(File.pathSeparator)));
         kept.removeAll(Arrays.asList(kits.split(File.pathSeparator)));
         System.setProperty("crystalgraphics.resourceOverrideDirs", String.join(File.pathSeparator, kept));

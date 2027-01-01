@@ -1053,18 +1053,17 @@ public final class InteractiveSceneRunner implements CaptureCallback {
             worldPassCoordinator.init();
             return;
         }
-        // Behind the screen, a renderer a slice: the HUD's fonts held the scene's init
-        // 190 ms, and nothing draws them before the hide, which this task holds back until they are made. Then the HUD
-        // drawn offscreen until its glyphs land: the loading frames draw no overlay, so they popped in after the hide
+        // Behind the screen, a renderer a slice: the HUD's fonts held the scene's init 190 ms. Its glyphs are made as
+        // it first draws, on workers, so its text may land a few frames after the scene
         Runnable[] parts = {() -> overlayPipeline.initHud(ctx), worldPassCoordinator::init};
         int[] next = {0};
         CgLoadPlan.get().task("harness:overlays").render(task -> {
             if (next[0] < parts.length) {
                 parts[next[0]++].run();
                 task.progress(next[0] / (parts.length + 1f));
-                return false;
+                return next[0] == parts.length;
             }
-            return !scene.uses3DCamera() || overlayPipeline.warmHud(ctx);
+            return true;
         }).start();
     }
     /**
