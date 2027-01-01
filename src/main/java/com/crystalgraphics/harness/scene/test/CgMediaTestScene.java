@@ -37,7 +37,7 @@ import java.util.List;
 
 /**
  * Video pictures on the GPU: made-up frames of each layout (planar, NV12, 10 bit, P010, 4:4:4), red over blue, converted
- * and read back; a PQ grey tone mapped; one H.264 file decoded and drawn through {@code CgMediaPlayer.frame()}, and one with an ASS track drawn over it.
+ * and read back; a turned frame and a woven one; a PQ grey tone mapped; one H.264 file decoded and drawn through {@code CgMediaPlayer.frame()}, and one with an ASS track drawn over it.
  * Prints {@code [media] PASS} or {@code FAIL}; run it on {@code gl} and {@code vulkan}, and on Windows with
  * {@code -Dcrystalgraphics.media.hardware=on} too, where the file's picture stays on the card (zero copy).
  */
@@ -84,6 +84,8 @@ public class CgMediaTestScene implements HarnessSceneLifecycle {
         CgMediaPicture snapshot = snapshot();
         textures.add(thumbnail());
         textures.add(subtitled());
+        textures.add(show(turned()));
+        textures.add(show(woven()));
 
         HarnessTarget target = HarnessTarget.create(w, h, false);
         target.bind();
@@ -222,6 +224,29 @@ public class CgMediaTestScene implements HarnessSceneLifecycle {
         return frame;
     }
 
+    /** Red over blue, to be shown a quarter turn clockwise: blue on the left, red on the right. */
+    private static CgVideoFrame turned() {
+        CgVideoFrame frame = made(LAYOUTS[0]);
+        frame.shape(90, 1, false);
+        return frame;
+    }
+
+    /** Fields of two greys in turn, which deinterlacing blends into one. */
+    private static CgVideoFrame woven() {
+        CgVideoFrame frame = new CgVideoFrame();
+        frame.describe(0, 0, 32, 32, 8);
+        frame.colour(1, false, 1, 1, 2);
+        frame.plane(0, 32, 32, 32 * 32);
+        frame.plane(1, 16, 16, 16 * 16);
+        frame.plane(2, 16, 16, 16 * 16);
+        frame.shape(0, 1, true);
+        ByteBuffer out = frame.pixels(frame.bytes());
+        for (int i = 0; i < 32 * 32; i++) out.put((byte) (i / 32 % 2 == 0 ? 60 : 180));
+        for (int i = 0; i < 2 * 16 * 16; i++) out.put((byte) 128);
+        out.flip();
+        return frame;
+    }
+
     private static void put(ByteBuffer out, Layout layout, int code) {
         if (layout.depth() == 8) {
             out.put((byte) code);
@@ -307,6 +332,13 @@ public class CgMediaTestScene implements HarnessSceneLifecycle {
         int r = grey >> 16 & 0xFF, g = grey >> 8 & 0xFF, b = grey & 0xFF;
         if (r < 225 || r > 252 || Math.abs(r - g) > TOLERANCE || Math.abs(r - b) > TOLERANCE) {
             wrong.add("PQ white came out " + r + "," + g + "," + b);
+        }
+        int turnedAt = left(LAYOUTS.length + 4);
+        check(wrong, "the turned frame's left", picture.getRGB(turnedAt + W / 4, MARGIN + H / 2), BOTTOM);
+        check(wrong, "the turned frame's right", picture.getRGB(turnedAt + 3 * W / 4, MARGIN + H / 2), TOP);
+        for (int y = H / 4; y < H; y += H / 4) {
+            check(wrong, "the woven frame at " + y, picture.getRGB(left(LAYOUTS.length + 5) + W / 2, MARGIN + y),
+                    new int[] {121, 121, 121});
         }
         CgTexture file = textures.get(LAYOUTS.length + 1), thumbnail = textures.get(LAYOUTS.length + 2);
         if (textures.get(LAYOUTS.length + 3) == null) {
