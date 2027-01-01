@@ -7,17 +7,19 @@
 
 ## Launch with `tools/quicktest/harness.py`, not Gradle
 
-From CrystalGUI's root. Gradle only builds; java starts the scene.
+From CrystalGUI's root. java starts the scene, and `--build` compiles with javac.
 
 ```bash
 python -I tools/quicktest/harness.py --build --mode=cgui-desktop --rhi=vulkan --seconds=5   # after editing Java
-python -I tools/quicktest/harness.py --mode=cgui-desktop --rhi=vulkan --seconds=5           # otherwise: no Gradle
+python -I tools/quicktest/harness.py --mode=cgui-desktop --rhi=vulkan --seconds=5           # what is built already
+python -I tools/quicktest/harness.py --check                                                # does it compile?
 python -I tools/quicktest/harness.py -Dcrystalgraphics.harness.background=true -Xlog:gc --mode=cgui-gallery --seconds=5
 ```
 
 | | |
 |---|---|
-| `--build` | needed after a **Java** change only. Without it the last build of any kind runs, and a newer source file is named |
+| `--build` | needed after a **Java** change only: it compiles what changed, in seconds, and runs Gradle only for a build file change. Without it what was last built runs, and a newer source file is named |
+| `--check` | the same build without a launch: use it instead of `gradlew compileJava` |
 | Shaders, stylesheets, other assets | **no build**: read from the source `resources` folders and hot reloaded, so save while the window is open |
 | Arguments | `-D`, `-X` and agents go to the JVM; `-P` (`cgExample`, `harness.assetRoots`) to Gradle, and builds; the rest to the scene |
 | Builds beside it | safe: it runs from its own copy and takes Gradle's output locks while copying |
