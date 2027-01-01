@@ -1928,7 +1928,7 @@ public final class SceneRegistry {
         );
 
         reg.register(
-            SceneDescriptor.builder("anim-demo").playsKits()
+            SceneDescriptor.builder("anim-demo").usesEngineKit()
                 .description("The animation demo: a station per feature (clips, IK, retargeting, warping...), each on its own set, Kakarot's Goku beside RPG-Core's bodies")
                 .lifecycleMode(SceneDescriptor.LifecycleMode.INTERACTIVE)
                 .category(SceneDescriptor.Category.SCENE)

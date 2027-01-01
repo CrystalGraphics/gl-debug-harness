@@ -39,6 +39,7 @@ public  class SceneDescriptor {
     private final float[] clearColor; // r,g,b,a
     private final boolean checksPixels;
     private final boolean playsKits;
+    private final boolean usesEngineKit;
     private final boolean uiOnly;
 
     private SceneDescriptor(Builder b) {
@@ -62,6 +63,7 @@ public  class SceneDescriptor {
         this.clearColor = b.clearColor != null ? b.clearColor : new float[]{0.1f, 0.1f, 0.1f, 1.0f};
         this.checksPixels = b.checksPixels;
         this.playsKits = b.playsKits;
+        this.usesEngineKit = b.usesEngineKit;
         this.uiOnly = b.uiOnly;
     }
 
@@ -79,6 +81,7 @@ public  class SceneDescriptor {
 
     /** Whether the run mounts the VFX example kits (see the builder's). */
     public boolean playsKits() { return playsKits; }
+    public boolean usesEngineKit() { return usesEngineKit; }
     public boolean uiOnly() { return uiOnly; }
 
     public static Builder builder(String id) {
@@ -97,6 +100,7 @@ public  class SceneDescriptor {
         private float[] clearColor;
         private boolean checksPixels;
         private boolean playsKits;
+        private boolean usesEngineKit;
         private boolean uiOnly;
 
         public Builder(String id) { this.id = id; }
@@ -133,6 +137,16 @@ public  class SceneDescriptor {
          * }</pre>
          */
         public Builder uiOnly() { this.uiOnly = true; return this; }
+
+        /**
+         * A scene standing the engine's own character ({@code gokukit}) without the VFX example kits: it is mounted
+         * for it. A scene that {@link #playsKits} has it already.
+         *
+         * <pre>{@code
+         * SceneDescriptor.builder("anim-demo").description("...").lifecycleMode(INTERACTIVE).usesEngineKit().build()
+         * }</pre>
+         */
+        public Builder usesEngineKit() { this.usesEngineKit = true; return this; }
 
         public Builder description(String val) { this.description = val; return this; }
         public Builder lifecycleMode(LifecycleMode val) { this.lifecycleMode = val; return this; }

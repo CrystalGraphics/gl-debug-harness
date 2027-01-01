@@ -216,8 +216,10 @@ public final class FontDebugHarnessMain {
      */
     private static void mountKits(SceneDescriptor scene) {
         if (scene.playsKits()) return;
-        String skipped = System.getProperty("crystalgraphics.assets.skip", "");
-        System.setProperty("crystalgraphics.assets.skip", skipped.isEmpty() ? "gokukit" : skipped + ",gokukit");
+        if (!scene.usesEngineKit()) {
+            String skipped = System.getProperty("crystalgraphics.assets.skip", "");
+            System.setProperty("crystalgraphics.assets.skip", skipped.isEmpty() ? "gokukit" : skipped + ",gokukit");
+        }
         String kits = System.getProperty("harness.kitRoots");
         String roots = System.getProperty("crystalgraphics.resourceOverrideDirs");
         if (kits == null || roots == null) return;
