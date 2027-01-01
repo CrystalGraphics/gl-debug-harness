@@ -25,7 +25,7 @@ python -I CrystalGraphics/tools/devbuild/harness.py -Dcrystalgraphics.harness.ba
 | Builds beside it | safe: it runs from its own copy and takes Gradle's output locks while copying |
 | VFX kits | the engine's `gokukit` (with its actor prefabs) and the kit folders: mounted only for a scene whose descriptor says `.playsKits()`; `gokukit` alone with `.usesEngineKit()` |
 | UI scenes | a descriptor's `.uiOnly()` keeps the loading screen up for the UI alone; the engine's 3D work follows it (`-Dcrystalgraphics.harness.uiOnly=false` to compare) |
-| Still `runHarness` | `-Pharness.downlevel=...` |
+| Still `runHarness` | `-Pharness.downlevel=...` with `--no-configuration-cache` |
 | A scene that is about its UI | declare `.uiOnly()`, and `.usesEngineKit()` for Goku; `.playsKits()` mounts the big VFX kits |
 
 **`./gradlew :gl-debug-harness:runHarness` is refused to an agent** (`-Pharness.downlevel` excepted): it costs minutes
@@ -293,10 +293,11 @@ compile. Scenes draw through the engine and `CgRHI`; a scene's verdict reads `De
 A forced tier on NVIDIA still has every extension and NVIDIA's lenient GLSL compiler. A downlevel run loads Mesa's
 llvmpipe (mesa-dist-win, fetched once by `fetchMesa` into the Gradle cache) in place of the driver, shaped as macOS's
 GL 4.1 core or a bare GL 3.3: `MESA_GL_VERSION_OVERRIDE`, and every extension a real context of that version lacks
-removed. Windows only; `--rhi=gl` only.
+removed. Windows only; `--rhi=gl` only. The one launch still Gradle's; without `--no-configuration-cache` it fails,
+since `fetchMesa` cannot be cached.
 
 ```bash
-./gradlew :gl-debug-harness:runHarness -Pharness.downlevel=mac41 --args="--mode=compute-tiers --seconds=5"
+./gradlew :gl-debug-harness:runHarness -Pharness.downlevel=mac41 --no-configuration-cache --args="--mode=compute-tiers --seconds=5"
 # [harness] downlevel mac41: 4.1 (Core Profile) Mesa 26.2.3 on llvmpipe (LLVM ...), 98 extensions listed
 ```
 
@@ -483,9 +484,6 @@ python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=text-demo
 
 # Run a 3D scene with custom output name
 python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=text-3d --output-name=my-test
-
-# Run tests
-./gradlew :gl-debug-harness:test
 
 # Compile only
 python -I CrystalGraphics/tools/devbuild/harness.py --check
@@ -1151,10 +1149,8 @@ python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=camera-3d --o
 
 The harness depends on CrystalGUI's `core` and on CrystalGraphics — `platform`, `core`, the JNI bindings and the `lwjgl3` tier-1 runtime — by coordinates (`com.crystalgui:core`, `com.crystalgraphics:*`) the build it runs in supplies; it holds no submodule. It runs as one of CrystalGUI's projects, or as a build of its own that includes CrystalGUI from `local.properties`' `crystalGuiDir` (and CrystalGraphics from `crystalGraphicsDir`): [`README.md`](README.md). It resolves LWJGL 3 through its BOM, with the natives for the running OS and architecture chosen at configuration time (no extraction step), plus the JNI bindings for freetype-harfbuzz and msdfgen.
 
-Key tasks:
-- `compileJava` — Compile all harness code
-- `test` — Run JUnit 4 tests (non-GL)
-- `runHarness` — Launch the standalone harness
+Compile with `harness.py --check` and launch with `harness.py`, never Gradle's `compileJava` or `runHarness`
+([above](#launch-with-crystalgraphicstoolsdevbuildharnesspy-not-gradle)).
 
 ---
 

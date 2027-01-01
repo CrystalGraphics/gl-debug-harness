@@ -116,8 +116,8 @@ tasks.withType<JavaCompile>().configureEach {
 // extension that version lacks -- contexts genuinely without compute, which a forced tier on a 4.6 card is not,
 // and Mesa's GLSL compiler, which refuses what NVIDIA lets through (gpu-compute C12):
 //
-//   ./gradlew :gl-debug-harness:runHarness --args="--mode=compute-tiers" -Pharness.downlevel=mac41   # a Mac's 4.1: G40
-//   ./gradlew :gl-debug-harness:runHarness --args="--mode=compute-tiers" -Pharness.downlevel=gl33    # bare 3.3: G33
+//   ./gradlew :gl-debug-harness:runHarness --args="--mode=compute-tiers" --no-configuration-cache -Pharness.downlevel=mac41   # a Mac's 4.1: G40
+//   ./gradlew :gl-debug-harness:runHarness --args="--mode=compute-tiers" --no-configuration-cache -Pharness.downlevel=gl33    # bare 3.3: G33
 //
 // downlevel/<name>.txt is what such a context lists. Whatever else Mesa lists (downlevel/mesa.txt) is removed,
 // and the engine treats all of it as absent (-Dcrystalgraphics.gl.disableExtensions): Mesa cannot remove some, and
