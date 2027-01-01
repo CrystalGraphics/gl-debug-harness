@@ -101,6 +101,8 @@ public final class FontDebugHarnessMain {
         if (entry.getDescriptor().uiOnly() && !"false".equals(System.getProperty("crystalgraphics.harness.uiOnly"))) {
             CgLoadingScreen.waitOnly(id -> id.startsWith("crystalgui") || id.startsWith("harness") || id.startsWith("loading:"));
         }
+        // It plays Goku and Kurama alone: the Nova kit is nothing of theirs
+        if ("skinned-play".equals(mode)) skipAssets("novamod");
         // Its kits' VFX rehearsal is about 20 s behind the screen
         if ("skinned-play".equals(mode) && System.getProperty("crystalgraphics.vfx.rehearse") == null) {
             System.setProperty("crystalgraphics.vfx.rehearse", "false");
@@ -216,16 +218,19 @@ public final class FontDebugHarnessMain {
      */
     private static void mountKits(SceneDescriptor scene) {
         if (scene.playsKits()) return;
-        if (!scene.usesEngineKit()) {
-            String skipped = System.getProperty("crystalgraphics.assets.skip", "");
-            System.setProperty("crystalgraphics.assets.skip", skipped.isEmpty() ? "gokukit" : skipped + ",gokukit");
-        }
+        if (!scene.usesEngineKit()) skipAssets("gokukit");
         String kits = System.getProperty("harness.kitRoots");
         String roots = System.getProperty("crystalgraphics.resourceOverrideDirs");
         if (kits == null || roots == null) return;
         List<String> kept = new ArrayList<>(Arrays.asList(roots.split(File.pathSeparator)));
         kept.removeAll(Arrays.asList(kits.split(File.pathSeparator)));
         System.setProperty("crystalgraphics.resourceOverrideDirs", String.join(File.pathSeparator, kept));
+    }
+
+    /** Leaves {@code namespace} unmounted, with whatever the command line already skips. */
+    private static void skipAssets(String namespace) {
+        String skipped = System.getProperty("crystalgraphics.assets.skip", "");
+        System.setProperty("crystalgraphics.assets.skip", skipped.isEmpty() ? namespace : skipped + "," + namespace);
     }
 
     static HarnessConfig createConfigForMode(String mode, String[] args) {
