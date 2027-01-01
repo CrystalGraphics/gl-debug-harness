@@ -152,6 +152,20 @@ val fetchMesa = tasks.register("fetchMesa") {
     }
 }
 
+// An agent launches with CrystalGraphics/tools/devbuild/harness.py: a Gradle launch takes minutes and slows every other
+// session. -Pharness.gradle lets one through where harness.py fails; a downlevel context is still Gradle's alone.
+gradle.taskGraph.whenReady {
+    if (System.getenv("CLAUDECODE") != null && hasTask("${project.path}:runHarness")
+        && !project.hasProperty("harness.downlevel") && !project.hasProperty("harness.gradle")
+    ) {
+        throw GradleException(
+            "Launch the harness without Gradle, from CrystalGUI's root:\n" +
+                "  python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=<scene>\n" +
+                "Its flags: CrystalGraphics/tools/devbuild/CLAUDE.md. Only if harness.py itself fails, add -Pharness.gradle."
+        )
+    }
+}
+
 tasks.register<JavaExec>("runHarness") {
     group = "harness"
     // GLFW must own the first thread on macOS.

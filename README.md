@@ -15,7 +15,7 @@ CrystalGUI's own scenes (`harness-scenes`) come with it:
 
 ```bash
 # from the CrystalGUI checkout
-./gradlew :gl-debug-harness:runHarness --args="--mode=cgui-gallery"
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=cgui-gallery
 ```
 
 **On its own**, from this directory, it includes CrystalGUI as a build, and CrystalGUI includes CrystalGraphics.
@@ -29,7 +29,7 @@ crystalGraphicsDir=X:/projects/CrystalGraphics
 ```
 
 ```bash
-./gradlew runHarness --args="--list"
+python -I CrystalGraphics/tools/devbuild/harness.py --list
 ```
 
 A relative path is from this directory. Built this way the harness has its own scenes only, without CrystalGUI's.

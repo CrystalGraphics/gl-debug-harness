@@ -26,8 +26,10 @@ python -I CrystalGraphics/tools/devbuild/harness.py -Dcrystalgraphics.harness.ba
 | VFX kits | the engine's `gokukit` (with its actor prefabs) and the kit folders: mounted only for a scene whose descriptor says `.playsKits()`; `gokukit` alone with `.usesEngineKit()` |
 | UI scenes | a descriptor's `.uiOnly()` keeps the loading screen up for the UI alone; the engine's 3D work follows it (`-Dcrystalgraphics.harness.uiOnly=false` to compare) |
 | Still `runHarness` | `-Pharness.downlevel=...` |
+| A scene that is about its UI | declare `.uiOnly()`, and `.usesEngineKit()` for Goku; `.playsKits()` mounts the big VFX kits |
 
-The `./gradlew :gl-debug-harness:runHarness` commands below work too, with the same arguments inside `--args`.
+**`./gradlew :gl-debug-harness:runHarness` is refused to an agent** (`-Pharness.downlevel` excepted): it costs minutes
+and slows every other session. If `harness.py` itself fails, say what it did, then add `-Pharness.gradle`.
 
 ## ⏱ `--seconds=N` — ALWAYS use this for an unattended run
 
@@ -35,7 +37,7 @@ The `./gradlew :gl-debug-harness:runHarness` commands below work too, with the s
 Every scene accepts `--seconds=N`, and any agent or script launching one should pass it.
 
 ```bash
-./gradlew :gl-debug-harness:runHarness --args="--mode=text-3d --seconds=5"
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=text-3d --seconds=5
 ```
 
 | | |
@@ -312,7 +314,7 @@ Every shipped shader is checked by CrystalGraphics' `DevicePipelinesTest`, on a 
 ported programs by its `KitProgramsLinkTest` with `-PkitPorts=<ns>=<dir>` (both in `runtime/lwjgl/vulkan`).
 
 ```bash
-./gradlew :gl-debug-harness:runHarness --args="--mode=cgui-desktop --rhi=vulkan --seconds=10"
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=cgui-desktop --rhi=vulkan --seconds=10
 # INFO: [Harness] device: frames=314 ... validationErrors=0 ... passes=4778 breaks=709 ... misses=17
 ```
 
@@ -322,7 +324,7 @@ with no buffer, a draw with no program) -- a non-zero exit, with the `device:` l
 ## One picture per frame number — `captureAt` and `fixedDelta`
 
 ```bash
-./gradlew :gl-debug-harness:runHarness --args="--mode=cgui-desktop --rhi=vulkan --seconds=150" \
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=cgui-desktop --rhi=vulkan --seconds=150 \
     -Dcrystalgraphics.harness.fixedDelta=0.0166667 -Dcrystalgraphics.harness.captureAt=180
 # <scene>-frame180.png: the same picture on any device and machine, however fast each ran
 ```
@@ -368,8 +370,8 @@ a present mode.
 ## A GPU capture — `--renderdoc`
 
 ```bash
-./gradlew :gl-debug-harness:runHarness --args="--mode=cgui-desktop --renderdoc"                  # RenderDoc's install path
-./gradlew :gl-debug-harness:runHarness --args="--mode=cgui-desktop --renderdoc=D:/rd/renderdoc.dll"
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=cgui-desktop --renderdoc                  # RenderDoc's install path
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=cgui-desktop --renderdoc=D:/rd/renderdoc.dll
 # [RenderDoc] attached, API 1.x.y -- then F12, or RenderDoc.java from code
 ```
 
@@ -400,93 +402,93 @@ per event, `GetPipelineState()` for what an event drew into). End it with `os._e
 
 ```bash
 # List all modes
-./gradlew :gl-debug-harness:runHarness --args="--list"
+python -I CrystalGraphics/tools/devbuild/harness.py --list
 
 # Run a specific scene
-./gradlew :gl-debug-harness:runHarness --args="--mode=cgui-gallery"
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=cgui-gallery
 
 # Run atlas dump
-./gradlew :gl-debug-harness:runHarness --args="--mode=atlas-dump"
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=atlas-dump
 
 # Run with options
-./gradlew :gl-debug-harness:runHarness --args="--mode=atlas-dump --atlas-type=mtsdf --font-size-px=128"
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=atlas-dump --atlas-type=mtsdf --font-size-px=128
 
 # Run a 3D scene
-./gradlew :gl-debug-harness:runHarness --args="--mode=text-3d"
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=text-3d
 
 # Run a 3D scene
-./gradlew :gl-debug-harness:runHarness --args="--mode=image"
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=image
 
 # Shader #include preprocessor test
-./gradlew :gl-debug-harness:runHarness --args="--mode=shader-lib-test"
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=shader-lib-test
 
 # Material
-./gradlew :gl-debug-harness:runHarness --args="--mode=material-dual-path"
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=material-dual-path
 
 # The scene renderer, fired through both world callbacks as a host fires them
-./gradlew :gl-debug-harness:runHarness --args="--mode=forward-renderer"
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=forward-renderer
 
 # Attached buffer stress test
-./gradlew :gl-debug-harness:runHarness --args="--mode=attached-buffer-stress"
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=attached-buffer-stress
 
 # Mesh loader test
-./gradlew :gl-debug-harness:runHarness --args="--mode=mesh-test"
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=mesh-test
 
 # The VFX showcase: sixteen effect spheres (CgVfxShowcase)
-./gradlew :gl-debug-harness:runHarness --args="--mode=vfx-spheres"
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=vfx-spheres
 # The same with 30 beams holding at once: the baseline for a frame full of effects, slow on purpose
-./gradlew :gl-debug-harness:runHarness --args="--mode=vfx-spheres-stress"
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=vfx-spheres-stress
 # 120 beams: the stress baseline (vfx-gpu baseline 2)
-./gradlew :gl-debug-harness:runHarness --args="--mode=vfx-spheres-stress" -Dcrystalgraphics.harness.vfx.beams=120
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=vfx-spheres-stress -Dcrystalgraphics.harness.vfx.beams=120
 # Particles alone, the explosion kit bursting every 2.5 s: P switches 60 Hz (new) and 120 Hz (old) steps
-./gradlew :gl-debug-harness:runHarness --args="--mode=vfx-particles"
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=vfx-particles
 # The energy wave's blast, one wave at a time (CgVfxBlastFlash): F flash double/single/off, I impact frame, B billows
 # (off shows the dome alone), Y time faster to 2x and Shift+Y slower to 0x, , . the wait before the next wave
-./gradlew :gl-debug-harness:runHarness --args="--mode=vfx-blast-flash"
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=vfx-blast-flash
 # Its impact frame photographed: before, each beat and after, of wave N (.vfx.wave, 1), one beat a picture; then exits.
 # keyAt=1:C turns the camera's shake on (off at start), or the return shot's FOV kick is missing from the pictures
-./gradlew :gl-debug-harness:runHarness --args="--mode=vfx-blast-flash" -Dcrystalgraphics.harness.vfx.moments=true \
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=vfx-blast-flash -Dcrystalgraphics.harness.vfx.moments=true \
     -Dcrystalgraphics.harness.vfx.wave=1 -Dcrystalgraphics.harness.fixedDelta=0.0083333 -Dcrystalgraphics.harness.keyAt=1:C
 # vfx-spheres-stress's two phases profiled from one run: profile-harness-300f-before/ (beams) and -after/ (blasts)
-./gradlew :gl-debug-harness:runHarness --args="--mode=vfx-spheres-stress" -Dcrystalgraphics.harness.profile=300 \
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=vfx-spheres-stress -Dcrystalgraphics.harness.profile=300 \
     -Dcrystalgraphics.harness.profile.warmup=270 -Dcrystalgraphics.harness.profile.splitAt=vfx.blast \
     -Dcrystalgraphics.trace.channels=crystalgraphics,gpu
 # Blasts as particles alone (CgVfxBlasts: specks, sparkles, ink, rays): 120, about 360k particles (.vfx.blasts=<n>)
-./gradlew :gl-debug-harness:runHarness --args="--mode=vfx-blasts"
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=vfx-blasts
 
 # Frame graph: three paths, identical PNGs
-./gradlew :gl-debug-harness:runHarness --args="--mode=graph-executor-test"
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=graph-executor-test
 
 # The world's bloom: a glowing ball behind a wall changes no pixel, one in front does; PASS/FAIL, run on gl and vulkan
-./gradlew :gl-debug-harness:runHarness --args="--mode=bloom-occlusion --seconds=20"
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=bloom-occlusion --seconds=20
 
 # The post chain: each look through a volume; a mod effect at each point
-./gradlew :gl-debug-harness:runHarness --args="--mode=post-looks --seconds=30"
-./gradlew :gl-debug-harness:runHarness --args="--mode=post-effects --seconds=30"
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=post-looks --seconds=30
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=post-effects --seconds=30
 
 # The HDR scene's cost: an 8-bit host into a linear scene and back, timed at 1080p and 4K; the round trip must be exact,
 # the engine's too, and through the opaque firing's scene: every pixel outside an opaque cube of 4x red back byte for
 # byte (with the host's overdraw between the stages as well), the cube's excess rolled toward white and blooming
-./gradlew :gl-debug-harness:runHarness --args="--mode=hdr-scene"
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=hdr-scene
 
 # Text recorded on a worker beside render-thread text; prints PASS/FAIL lines
-./gradlew :gl-debug-harness:runHarness --args="--mode=text-threaded"
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=text-threaded
 
 # Scene labels (scene.label) under load: a grid of outlined, shadowed labels; profile with crystalgraphics.world.
 # .labels.changing=true has some change, come and go
-./gradlew :gl-debug-harness:runHarness --args="--mode=world-labels" -Dcrystalgraphics.harness.labels=10000
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=world-labels -Dcrystalgraphics.harness.labels=10000
 
 # CgTextDemo's text styles under VFX Lab's sky over the white ground (F9 day and night): the demo's `text` scene, to tune a style
-./gradlew :gl-debug-harness:runHarness --args="--mode=text-demo"
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=text-demo
 
 # Run a 3D scene with custom output name
-./gradlew :gl-debug-harness:runHarness --args="--mode=text-3d --output-name=my-test"
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=text-3d --output-name=my-test
 
 # Run tests
 ./gradlew :gl-debug-harness:test
 
 # Compile only
-./gradlew :gl-debug-harness:compileJava
+python -I CrystalGraphics/tools/devbuild/harness.py --check
 ---
 
 ```
@@ -1004,7 +1006,7 @@ A scene about the desktop is a 3D scene on `ctx.getUi()` instead: the desktop is
 ### Testing
 
 - Non-GL code: JUnit 4 tests in `gl-debug-harness/src/test/java/`
-- GL-touching code: Verify via `runHarness` command + artifact existence check
+- GL-touching code: Verify with a `harness.py` run + artifact existence check
 - Never mock GL calls in unit tests
 
 ---
@@ -1018,7 +1020,7 @@ tops out at the cap, and that number is the limiter's, not the engine's.
 
 ```bash
 # Uncapped, for a headroom measurement: how fast CAN this scene run?
-./gradlew :gl-debug-harness:runHarness --args="--mode=forward-renderer" -Dcrystalgraphics.harness.fps=0
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=forward-renderer -Dcrystalgraphics.harness.fps=0
 
 # Or pin it somewhere else
 -Dcrystalgraphics.harness.fps=240
@@ -1035,11 +1037,11 @@ an uncapped run with a frame readout — from CrystalGUI, **F7** in its `cgui-de
 mean CPU time, and stops. It also prints the class-file version the engine was loaded from.
 
 ```bash
-./gradlew :gl-debug-harness:runHarness --args="--mode=cgui-desktop" \
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=cgui-desktop \
     -Dcrystalgraphics.harness.bench=1500 -Dcrystalgraphics.harness.fps=0 -Dcrystalgraphics.harness.fixedDelta=0.0166667
 
 # the same, against the Java 8 bytecode the shipped jars carry
-./gradlew :gl-debug-harness:runHarness --args="--mode=cgui-desktop" -Pharness.bytecode=8 \
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=cgui-desktop -Pharness.bytecode=8 \
     -Dcrystalgraphics.harness.bench=1500 -Dcrystalgraphics.harness.fps=0 -Dcrystalgraphics.harness.fixedDelta=0.0166667
 ```
 
@@ -1083,19 +1085,19 @@ Use `--output-name=PREFIX` to customize output filenames:
 
 ```bash
 # Default: scene name used as prefix
-./gradlew :gl-debug-harness:runHarness --args="--mode=text-3d"
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=text-3d
 # -> harness-output/text-3d/text-3d-normal.png
 # -> harness-output/text-3d/text-3d-paused.png
 # -> harness-output/text-3d/text-3d-topdown.png
 
 # Custom prefix:
-./gradlew :gl-debug-harness:runHarness --args="--mode=text-3d --output-name=test1"
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=text-3d --output-name=test1
 # -> harness-output/text-3d/test1-normal.png
 # -> harness-output/text-3d/test1-paused.png
 # -> harness-output/text-3d/test1-topdown.png
 
 # Camera validation with custom prefix:
-./gradlew :gl-debug-harness:runHarness --args="--mode=camera-3d --output-name=gpu-test"
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=camera-3d --output-name=gpu-test
 # -> harness-output/camera-3d/gpu-test-front-view.png
 # -> harness-output/camera-3d/gpu-test-side-view.png
 # -> harness-output/camera-3d/gpu-test-top-down-view.png
