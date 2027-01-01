@@ -29,6 +29,7 @@ import com.crystalgraphics.harness.runtime.RenderDoc;
 import com.crystalgraphics.platform.PlatformServiceHarness;
 import com.crystalgraphics.trace.CgTraceRun;
 import com.crystalgraphics.util.CgRandom;
+import com.crystalgui.lifecycle.CgUiStart;
 
 import java.io.File;
 import java.nio.file.Path;
@@ -129,6 +130,8 @@ public final class FontDebugHarnessMain {
         HarnessContext ctx = null;
         boolean shouldShutdown = true;
         try {
+            // CrystalGUI's start needs no window or platform, and the loading screen waits on it: beside both
+            CgUiStart.ahead();
             // The window first: a Vulkan device presents to it, so it must exist before the platform does.
             ctx = HarnessContext.create(config.getWidth(), config.getHeight(), !config.getRhi().equals("vulkan"));
             HarnessWindow.setTitle(mode + " [" + (config.getRhi().equals("vulkan") ? "vk" : config.getRhi()) + "]");
