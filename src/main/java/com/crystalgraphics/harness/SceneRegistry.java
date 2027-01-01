@@ -54,6 +54,7 @@ import com.crystalgraphics.harness.scene.test.CgSkinnedPlayScene;
 import com.crystalgraphics.harness.scene.test.CgMultiDrawTestScene;
 import com.crystalgraphics.harness.scene.test.CgCookedTextureTestScene;
 import com.crystalgraphics.harness.scene.test.CgMediaBenchScene;
+import com.crystalgraphics.harness.scene.test.CgMediaScreenScene;
 import com.crystalgraphics.harness.scene.test.CgMediaTestScene;
 import com.crystalgraphics.harness.scene.test.CgSamplerBindingTestScene;
 import com.crystalgraphics.harness.scene.test.CgFlipbookTestScene;
@@ -473,6 +474,20 @@ public final class SceneRegistry {
                 .needsDepthBuffer(false)
                 .build(),
             () -> new CgMediaBenchScene()
+        );
+
+        reg.register(
+            SceneDescriptor.builder("media-screen").checksPixels()
+                .description("One video player on a lit screen and a camera-facing quad in the world, through CgMediaScreen")
+                .lifecycleMode(SceneDescriptor.LifecycleMode.INTERACTIVE)
+                .category(SceneDescriptor.Category.SCENE)
+                .needsFbo(true)
+                .needsDepthBuffer(false)
+                .defaultWidth(320)
+                .defaultHeight(180)
+                .clearColor(0f, 0f, 0f, 1.0f)
+                .build(),
+            () -> new CgMediaScreenScene()
         );
 
         reg.register(
