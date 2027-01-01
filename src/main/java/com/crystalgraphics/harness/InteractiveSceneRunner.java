@@ -134,6 +134,17 @@ public final class InteractiveSceneRunner implements CaptureCallback {
      */
     private static final int TARGET_FPS = Integer.getInteger("crystalgraphics.harness.fps", 120);
 
+    /** The rate of a window nobody is at: a left-open one at the full rate costs most of a core. */
+    private static final int IDLE_FPS = 30;
+
+    /** A run that measures or captures keeps its rate, focused or not: timed, profiled, benched, captured, or paced by hand. */
+    private static final boolean KEEPS_RATE = Stream.of("fps", "captureAt", "profile", "bench")
+            .anyMatch(name -> System.getProperty("crystalgraphics.harness." + name) != null);
+
+    private static int frameRate() {
+        return KEEPS_RATE || HarnessDeadline.isArmed() || HarnessWindow.isFocused() ? TARGET_FPS : IDLE_FPS;
+    }
+
     /** Frames discarded before {@code -Dcrystalgraphics.harness.profile} starts counting: the first
      * few carry every lazy allocation and every shader variant's first compile, which is a scene's
      * startup cost rather than its frame cost. {@code .profile.warmup=<frames>} for a scene that keeps
@@ -537,7 +548,7 @@ public final class InteractiveSceneRunner implements CaptureCallback {
             swapNanos += System.nanoTime() - swapStart;
             if (TARGET_FPS > 0) {
                 try (CgTrace.Zone ignored = CgTrace.zone(CgChannels.MISC, SYNC)) {
-                    HarnessWindow.sync(TARGET_FPS);
+                    HarnessWindow.sync(frameRate());
                 }
             }
 
@@ -649,7 +660,7 @@ public final class InteractiveSceneRunner implements CaptureCallback {
         }
         if (TARGET_FPS > 0) {
             try (CgTrace.Zone ignored = CgTrace.zone(CgChannels.MISC, SYNC)) {
-                HarnessWindow.sync(TARGET_FPS);
+                HarnessWindow.sync(frameRate());
             }
         }
     }

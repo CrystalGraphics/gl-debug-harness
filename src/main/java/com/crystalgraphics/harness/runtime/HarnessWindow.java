@@ -358,6 +358,11 @@ public final class HarnessWindow {
         if (glContext) GLFW.glfwSwapBuffers(window);
     }
 
+    /** Whether the window has keyboard focus. */
+    public static boolean isFocused() {
+        return GLFW.glfwGetWindowAttrib(window, GLFW.GLFW_FOCUSED) == GLFW.GLFW_TRUE;
+    }
+
     /** Whether the window has a GL context: false when a Vulkan device presents to it. */
     public static boolean hasGlContext() {
         return glContext;
