@@ -54,6 +54,7 @@ import com.crystalgraphics.harness.scene.test.CgSkinnedPlayScene;
 import com.crystalgraphics.harness.scene.test.CgMultiDrawTestScene;
 import com.crystalgraphics.harness.scene.test.CgCookedTextureTestScene;
 import com.crystalgraphics.harness.scene.test.CgMediaBenchScene;
+import com.crystalgraphics.harness.scene.test.CgMediaPartyScene;
 import com.crystalgraphics.harness.scene.test.CgMediaScreenScene;
 import com.crystalgraphics.harness.scene.test.CgMediaTestScene;
 import com.crystalgraphics.harness.scene.test.CgSamplerBindingTestScene;
@@ -488,6 +489,20 @@ public final class SceneRegistry {
                 .clearColor(0f, 0f, 0f, 1.0f)
                 .build(),
             () -> new CgMediaScreenScene()
+        );
+
+        reg.register(
+            SceneDescriptor.builder("media-party").checksPixels()
+                .description("Ten watch party screens: only the nearest four load, one of them asking for a web site")
+                .lifecycleMode(SceneDescriptor.LifecycleMode.INTERACTIVE)
+                .category(SceneDescriptor.Category.SCENE)
+                .needsFbo(true)
+                .needsDepthBuffer(false)
+                .defaultWidth(640)
+                .defaultHeight(360)
+                .clearColor(0f, 0f, 0f, 1.0f)
+                .build(),
+            () -> new CgMediaPartyScene()
         );
 
         reg.register(
