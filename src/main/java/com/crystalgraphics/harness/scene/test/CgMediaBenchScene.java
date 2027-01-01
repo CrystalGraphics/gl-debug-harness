@@ -39,11 +39,20 @@ public class CgMediaBenchScene implements InteractiveSceneLifecycle {
     private long seekStarted;
     private int frames, measured;
     private long allocated, droppedBefore;
+    private final com.sun.management.OperatingSystemMXBean system =
+            (com.sun.management.OperatingSystemMXBean) ManagementFactory.getOperatingSystemMXBean();
+    private long opened, firstPicture, cpuFrom, wallFrom;
 
     @Override
     public void init(HarnessContext ctx) {
+        CgMedia.warm(); // as the workbench does: FFmpeg and the shared video device are made once a run
+    }
+
+    /** At the first frame, not {@link #init}: that runs behind the loading screen, which the first picture would count. */
+    private void open() {
         String file = new File(System.getProperty("crystalgraphics.harness.media.file",
                 "harness-output/media-bench/1080p60.mp4")).getAbsolutePath();
+        opened = System.nanoTime();
         for (int i = 0; i < PLAYERS; i++) {
             players.add(CgMedia.open(file).muted(true).loop(true).play());
         }
@@ -51,6 +60,7 @@ public class CgMediaBenchScene implements InteractiveSceneLifecycle {
 
     @Override
     public void render(HarnessContext ctx, FrameInfo frame) {
+        if (opened == 0) open();
         if (SEEKS) seek(frame);
         if (SUBTITLES) {
             for (CgMediaPlayer player : players) {
@@ -59,12 +69,17 @@ public class CgMediaBenchScene implements InteractiveSceneLifecycle {
         }
         long bytes = threads.getCurrentThreadAllocatedBytes(), start = System.nanoTime();
         CgRecording recording = new CgRecording();
-        for (int i = 0; i < players.size(); i++) players.get(i).frame(recording);
+        boolean picture = false;
+        for (int i = 0; i < players.size(); i++) picture |= players.get(i).frame(recording) != null;
         CgRenderer.executeNow(recording);
+        if (picture && firstPicture == 0) firstPicture = System.nanoTime() - opened;
         long took = System.nanoTime() - start;
         bytes = threads.getCurrentThreadAllocatedBytes() - bytes;
         if (++frames < WARMUP) {
             droppedBefore = dropped();
+            // Every thread's: software decoding is none of the drawing thread's time
+            cpuFrom = system.getProcessCpuTime();
+            wallFrom = System.nanoTime();
         } else if (measured < nanos.length) {
             nanos[measured++] = took;
             allocated += bytes;
@@ -112,6 +127,11 @@ public class CgMediaBenchScene implements InteractiveSceneLifecycle {
                     sorted[measured * 95 / 100] / 1e6, allocated / measured, dropped() - droppedBefore,
                     players.isEmpty() ? 0 : players.get(0).videoWidth(),
                     players.isEmpty() ? 0 : players.get(0).videoHeight());
+        }
+        if (measured > 0) {
+            System.out.printf("[media-bench] cpu=%.1f ms/s first-picture=%.0fms gpu-decoded=%b%n",
+                    (system.getProcessCpuTime() - cpuFrom) * 1e3 / (System.nanoTime() - wallFrom), firstPicture / 1e6,
+                    !players.isEmpty() && players.get(0).hardwareDecoding());
         }
         if (!seeks.isEmpty()) {
             Long[] sorted2 = seeks.toArray(new Long[0]);
