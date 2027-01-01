@@ -38,6 +38,7 @@ public  class SceneDescriptor {
     private final int defaultHeight;
     private final float[] clearColor; // r,g,b,a
     private final boolean checksPixels;
+    private final boolean playsKits;
 
     private SceneDescriptor(Builder b) {
         if (b.id == null || b.id.isEmpty()) {
@@ -59,6 +60,7 @@ public  class SceneDescriptor {
         this.defaultHeight = b.defaultHeight > 0 ? b.defaultHeight : 600;
         this.clearColor = b.clearColor != null ? b.clearColor : new float[]{0.1f, 0.1f, 0.1f, 1.0f};
         this.checksPixels = b.checksPixels;
+        this.playsKits = b.playsKits;
     }
 
     public String getId() { return id; }
@@ -72,6 +74,9 @@ public  class SceneDescriptor {
     public float[] getClearColor() { return clearColor; }
     /** Whether the run draws what it records at once, holding no world draw for its programs (see the builder's). */
     public boolean checksPixels() { return checksPixels; }
+
+    /** Whether the run mounts the VFX example kits (see the builder's). */
+    public boolean playsKits() { return playsKits; }
 
     public static Builder builder(String id) {
         return new Builder(id);
@@ -88,6 +93,7 @@ public  class SceneDescriptor {
         private int defaultHeight = 600;
         private float[] clearColor;
         private boolean checksPixels;
+        private boolean playsKits;
 
         public Builder(String id) { this.id = id; }
 
@@ -101,6 +107,16 @@ public  class SceneDescriptor {
          * }</pre>
          */
         public Builder checksPixels() { this.checksPixels = true; return this; }
+
+        /**
+         * A scene playing the VFX example kits: their folders ({@code harness.kitRoots}) are mounted for it. Every other
+         * scene starts without them, since the loading screen waits on all their assets.
+         *
+         * <pre>{@code
+         * SceneDescriptor.builder("vfx-kit-play").description("...").lifecycleMode(INTERACTIVE).playsKits().build()
+         * }</pre>
+         */
+        public Builder playsKits() { this.playsKits = true; return this; }
 
         public Builder description(String val) { this.description = val; return this; }
         public Builder lifecycleMode(LifecycleMode val) { this.lifecycleMode = val; return this; }

@@ -1,5 +1,7 @@
 package com.crystalgraphics.harness;
 
+import java.util.Arrays;
+import java.util.ArrayList;
 import com.crystalgraphics.harness.scene.test.HarnessWorld;
 import com.crystalgraphics.render.scene.renderer.CgSceneRenderer;
 import com.crystalgraphics.render.view.CgView;
@@ -94,6 +96,11 @@ public final class FontDebugHarnessMain {
         }
 
         LOGGER.info("[Harness] Selected mode: " + mode);
+        mountKits(entry.getDescriptor());
+        // Its kits' VFX rehearsal is about 20 s behind the screen
+        if ("skinned-play".equals(mode) && System.getProperty("crystalgraphics.vfx.rehearse") == null) {
+            System.setProperty("crystalgraphics.vfx.rehearse", "false");
+        }
 
         // Build the typed config (may be TextSceneConfig, AtlasDumpConfig, or base HarnessConfig)
         // from defaults → system properties → CLI args. This is the single resolution point;
@@ -197,6 +204,16 @@ public final class FontDebugHarnessMain {
         if (!shouldShutdown) {
             LOGGER.info("[Harness] Scene requested no shutdown — returning.");
         }
+    }
+
+    /** Takes the kit folders out of the asset roots for a scene that plays none, before anything reads them. */
+    private static void mountKits(SceneDescriptor scene) {
+        String kits = System.getProperty("harness.kitRoots");
+        String roots = System.getProperty("crystalgraphics.resourceOverrideDirs");
+        if (scene.playsKits() || kits == null || roots == null) return;
+        List<String> kept = new ArrayList<>(Arrays.asList(roots.split(File.pathSeparator)));
+        kept.removeAll(Arrays.asList(kits.split(File.pathSeparator)));
+        System.setProperty("crystalgraphics.resourceOverrideDirs", String.join(File.pathSeparator, kept));
     }
 
     static HarnessConfig createConfigForMode(String mode, String[] args) {

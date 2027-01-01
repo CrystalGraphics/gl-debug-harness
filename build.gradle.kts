@@ -231,19 +231,9 @@ tasks.register<JavaExec>("runHarness") {
         val roots = listOfNotNull(chosen) + extraRoots.map { it.absolutePath }
         systemProperty("crystalgraphics.resourceOverrideDirs", roots.joinToString(File.pathSeparator))
     }
-    // The kits are 50,000 assets the loading screen waits on: only the scenes that play one mount them. `--args` is
-    // applied at execution, so the choice is made there.
-    val kitScenes = setOf("vfx-nova", "vfx-kamehameha", "vfx-kit-play", "kit-cues", "kit-shading",
-        "skinned-play", "sequence-spawn", "post-capture")
-    val kitPaths = exampleRoots.map { it.absolutePath }.toSet()
-    doFirst {
-        val mode = (args ?: emptyList<String>()).lastOrNull { it.startsWith("--mode=") }?.removePrefix("--mode=")
-        if (mode !in kitScenes) {
-            val kept = (allJvmArgs.firstOrNull { it.startsWith("-Dcrystalgraphics.resourceOverrideDirs=") }
-                ?.substringAfter('=')?.split(File.pathSeparator).orEmpty()).filterNot { it in kitPaths }
-            systemProperty("crystalgraphics.resourceOverrideDirs", kept.joinToString(File.pathSeparator))
-        }
-    }
+    // The kits are 50,000 assets the loading screen waits on: the harness mounts these only for a scene that plays
+    // one (SceneDescriptor.playsKits).
+    systemProperty("harness.kitRoots", exampleRoots.joinToString(File.pathSeparator) { it.absolutePath })
     // The built kits are thousands of folders, seconds to watch at every launch: read, not watched (Ctrl+R reloads).
     val kitRoot = crystalGuiRoot.resolve("plan/crystalgraphics/vfx-aaa/local/kitroot")
     if (kitRoot.isDirectory && System.getProperty("crystalgraphics.hotReload.unwatched") == null) {
@@ -308,14 +298,6 @@ tasks.register<JavaExec>("runHarness") {
             environment("GALLIUM_DRIVER", "llvmpipe")
         } else {
             environment("LIBGL_ALWAYS_SOFTWARE", "1")
-        }
-    }
-
-    // skinned-play loads Goku's kit and a game kit's moves behind the screen: the VFX rehearsal of every loaded system
-    // is about 20 s of it. Off by default for that scene; -Dcrystalgraphics.vfx.rehearse=true brings it back.
-    doFirst {
-        if (args?.contains("--mode=skinned-play") == true && System.getProperty("crystalgraphics.vfx.rehearse") == null) {
-            systemProperty("crystalgraphics.vfx.rehearse", "false")
         }
     }
 

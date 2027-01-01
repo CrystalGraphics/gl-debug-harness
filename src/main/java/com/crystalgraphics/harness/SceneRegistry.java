@@ -373,7 +373,7 @@ public final class SceneRegistry {
             () -> new CgSkinnedBenchScene()
         );
 
-        reg.register(SceneDescriptor.builder("skinned-play")
+        reg.register(SceneDescriptor.builder("skinned-play").playsKits()
                 .description("Goku and Kurama playing their clips, posed by CgAnimation and skinned on the GPU: Tab actor, N/B clip, P pause, , . frame, I/O rate, R restart")
                 .lifecycleMode(SceneDescriptor.LifecycleMode.INTERACTIVE)
                 .category(SceneDescriptor.Category.SCENE)
@@ -847,7 +847,7 @@ public final class SceneRegistry {
         );
 
         reg.register(
-            SceneDescriptor.builder("post-capture").checksPixels()
+            SceneDescriptor.builder("post-capture").checksPixels().playsKits()
                 .description("A kit sequence's post spawnables played over a game capture's frame before its post, at the captured tick, scored against the frame after it")
                 .lifecycleMode(SceneDescriptor.LifecycleMode.INTERACTIVE)
                 .category(SceneDescriptor.Category.SCENE)
@@ -1892,7 +1892,7 @@ public final class SceneRegistry {
         );
 
         reg.register(
-            SceneDescriptor.builder("vfx-nova")
+            SceneDescriptor.builder("vfx-nova").playsKits()
                 .description("A3: the Nova Cannon played from its files once its bundle is READY: no compile, sync load or texture load after")
                 .lifecycleMode(SceneDescriptor.LifecycleMode.INTERACTIVE)
                 .category(SceneDescriptor.Category.SCENE)
@@ -1904,7 +1904,7 @@ public final class SceneRegistry {
         );
 
         reg.register(
-            SceneDescriptor.builder("sequence-spawn").checksPixels()
+            SceneDescriptor.builder("sequence-spawn").checksPixels().playsKits()
                 .description("A sequence played from its files, its systems, prefabs and post volumes spawned by the engine (the Nova Cannon by default): each system on its ticks, nothing loaded while playing, the sequencer's worst frame")
                 .lifecycleMode(SceneDescriptor.LifecycleMode.INTERACTIVE)
                 .category(SceneDescriptor.Category.SCENE)
@@ -1916,7 +1916,7 @@ public final class SceneRegistry {
         );
 
         reg.register(
-            SceneDescriptor.builder("kit-cues")
+            SceneDescriptor.builder("kit-cues").playsKits()
                 .description("A kit's cues fired at a dummy on a floor through the engine's cue manager and sequencer, its look on: a mod's hit sparks without Minecraft")
                 .lifecycleMode(SceneDescriptor.LifecycleMode.INTERACTIVE)
                 .category(SceneDescriptor.Category.SCENE)
@@ -1940,7 +1940,7 @@ public final class SceneRegistry {
         );
 
         reg.register(
-            SceneDescriptor.builder("vfx-kit-play")
+            SceneDescriptor.builder("vfx-kit-play").playsKits()
                 .description("A kit's systems played from its files by id once their bundle is READY (Kakarot's Kamehameha by default): no compile, sync load or texture load after, each holding particles")
                 .lifecycleMode(SceneDescriptor.LifecycleMode.INTERACTIVE)
                 .category(SceneDescriptor.Category.SCENE)
@@ -1964,7 +1964,7 @@ public final class SceneRegistry {
         );
 
         reg.register(
-            SceneDescriptor.builder("vfx-kamehameha")
+            SceneDescriptor.builder("vfx-kamehameha").playsKits()
                 .description("Kakarot's Kamehameha from its kit: the battle path's eight systems at stations, N/Shift+N to fly between them, M the row, R replay; the HUD names each")
                 .lifecycleMode(SceneDescriptor.LifecycleMode.INTERACTIVE)
                 .category(SceneDescriptor.Category.SCENE)
@@ -2114,7 +2114,7 @@ public final class SceneRegistry {
         );
 
         reg.register(
-            SceneDescriptor.builder("kit-shading").checksPixels()
+            SceneDescriptor.builder("kit-shading").checksPixels().playsKits()
                 .description("A kit's shading models drawing: its shading.yaml registered, one of its materials compiled from the kit and drawn")
                 .lifecycleMode(SceneDescriptor.LifecycleMode.INTERACTIVE)
                 .category(SceneDescriptor.Category.SCENE)
