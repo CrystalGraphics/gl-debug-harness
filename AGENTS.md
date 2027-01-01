@@ -5,15 +5,15 @@
 
 ---
 
-## Launch with `tools/quicktest/harness.py`, not Gradle
+## Launch with `CrystalGraphics/tools/devbuild/harness.py`, not Gradle
 
 From CrystalGUI's root. java starts the scene, and `--build` compiles with javac.
 
 ```bash
-python -I tools/quicktest/harness.py --build --mode=cgui-desktop --rhi=vulkan --seconds=5   # after editing Java
-python -I tools/quicktest/harness.py --mode=cgui-desktop --rhi=vulkan --seconds=5           # what is built already
-python -I tools/quicktest/harness.py --check                                                # does it compile?
-python -I tools/quicktest/harness.py -Dcrystalgraphics.harness.background=true -Xlog:gc --mode=cgui-gallery --seconds=5
+python -I CrystalGraphics/tools/devbuild/harness.py --build --mode=cgui-desktop --rhi=vulkan --seconds=5   # after editing Java
+python -I CrystalGraphics/tools/devbuild/harness.py --mode=cgui-desktop --rhi=vulkan --seconds=5           # what is built already
+python -I CrystalGraphics/tools/devbuild/harness.py --check                                                # does it compile?
+python -I CrystalGraphics/tools/devbuild/harness.py -Dcrystalgraphics.harness.background=true -Xlog:gc --mode=cgui-gallery --seconds=5
 ```
 
 | | |
