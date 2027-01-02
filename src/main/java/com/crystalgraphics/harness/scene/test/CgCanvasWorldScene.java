@@ -1,0 +1,95 @@
+package com.crystalgraphics.harness.scene.test;
+
+import com.crystalgraphics.api.canvas.CgCanvas;
+import com.crystalgraphics.api.paint.CgPaint;
+import com.crystalgraphics.api.font.CgFont;
+import com.crystalgraphics.api.font.CgFontStyle;
+import com.crystalgraphics.api.vector.CgStroke;
+import com.crystalgraphics.api.vector.CgVectorPath;
+import com.crystalgraphics.harness.FrameInfo;
+import com.crystalgraphics.harness.InteractiveSceneLifecycle;
+import com.crystalgraphics.harness.config.HarnessContext;
+import com.crystalgraphics.harness.util.HarnessFontUtil;
+import com.crystalgraphics.render.scene.CgScene;
+import com.crystalgraphics.render.scene.component.CgCanvasComponent;
+import com.crystalgraphics.render.scene.component.CgCanvasPainter;
+import com.crystalgraphics.render.scene.component.CgQuadComponent;
+import com.crystalgraphics.render.stage.CgRenderStage;
+
+import org.joml.Quaternionf;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Canvas paintings standing in the world beside the same painting on the HUD: one upright, one turned and tilted, one
+ * with a see-through pane before it and one with a pane behind it.
+ */
+public final class CgCanvasWorldScene implements InteractiveSceneLifecycle {
+
+    private static final float W = 240f, H = 150f;
+
+    private final List<CgCanvasComponent> signs = new ArrayList<>();
+    private final List<CgQuadComponent> panes = new ArrayList<>();
+    private CgRenderStage.Registration hud;
+
+    private CgFont title, small;
+    private final CgCanvasPainter painter = this::paint;
+
+    private void paint(CgCanvas canvas, float w, float h) {
+        canvas.box(0, 0, w, h).fill(0xFF25262A).radius(14).border(2, 0xFF5A5F6A).draw();
+        canvas.box(12, 12, 96, 40).fill(0xFF3D7EDB).radius(8).draw();
+        canvas.box(120, 12, 40, 40).fill(0xFFE0483D).radius(20).draw();
+        canvas.textDraw().text("Canvas in world").font(title).at(12, 62).color(0xFFFFFFFF).submit();
+        canvas.textDraw().text("boxes, clips, text, paths").font(small).at(12, 80).color(0xFFB0B6C0).submit();
+        canvas.save();
+        canvas.clip(170, 12, 56, 40);
+        canvas.box(150, 20, 100, 100).fill(0xFF40A55C).radius(50).draw();
+        canvas.restore();
+        canvas.fill(CgVectorPath.builder().moveTo(20, 136).lineTo(48, 102).lineTo(76, 136).close().build(), 0xFFE9B831);
+        canvas.stroke(CgVectorPath.builder().moveTo(90, 130).cubicTo(120, 80, 160, 170, 220, 104).build(),
+                CgStroke.of(4f), 0xFF8E5BD0);
+        canvas.spline().line(12, 96, 228, 96).width(1.5f).color(0xFF5A5F6A).draw();
+    }
+
+    @Override
+    public void init(HarnessContext ctx) {
+        ctx.getCamera3D().moveCamera(0f, 2.2f, 2f);
+        ctx.getCamera3D().setPitch(-6f);
+        title = CgFont.load(HarnessFontUtil.LATIN_FONT, CgFontStyle.REGULAR, 16);
+        small = CgFont.load(HarnessFontUtil.LATIN_FONT, CgFontStyle.REGULAR, 12);
+        CgScene scene = CgScene.client();
+        signs.add(scene.canvas(painter).size(2.4f, 1.5f).at(-2.7, 2.2, -4).spawn());
+        signs.add(scene.canvas(painter).size(2.4f, 1.5f).at(0, 2.2, -4)
+                .rotation(new Quaternionf().rotateY(0.8f).rotateX(-0.3f)).spawn());
+        signs.add(scene.canvas(painter).size(2.4f, 1.5f).at(2.7, 2.2, -4).spawn());
+        signs.add(scene.canvas(painter).size(2.4f, 1.5f).at(0, 4.2, -5).spawn());
+        panes.add(scene.quad(1f, 1.9f, null).fill(CgPaint.color(0x8040C0FF)).at(2.1, 2.2, -3.4).spawn());
+        panes.add(scene.quad(1f, 1.9f, null).fill(CgPaint.color(0xFFC040FF)).at(3.5, 2.2, -4.6).spawn());
+        hud = CgRenderStage.HUD.register(CgRenderStage.SCREEN_WIDGETS, frame -> {
+            CgCanvas canvas = frame.canvas();
+            canvas.save();
+            canvas.translate(16, canvas.clipBounds(new float[4])[3] - H - 16);
+            painter.paint(canvas, W, H);
+            canvas.restore();
+        });
+    }
+
+    @Override
+    public void render(HarnessContext ctx, FrameInfo frame) {
+        HarnessWorld.fire(ctx, ctx.getCamera3D().getViewMatrix(), ctx.getProjection());
+    }
+
+    @Override
+    public void dispose() {
+        signs.forEach(CgCanvasComponent::remove);
+        panes.forEach(CgQuadComponent::remove);
+        if (hud != null) hud.close();
+        if (title != null) title.dispose();
+        if (small != null) small.dispose();
+    }
+
+    @Override public boolean isRunning() { return true; }
+    @Override public boolean uses3DCamera() { return true; }
+    @Override public boolean shouldShutdownOnComplete() { return false; }
+}

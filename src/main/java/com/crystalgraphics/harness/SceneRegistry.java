@@ -134,6 +134,7 @@ import com.crystalgraphics.harness.scene.test.CgMeshFrameStressScene;
 import com.crystalgraphics.harness.scene.test.CgVfxFluidScene;
 import com.crystalgraphics.harness.scene.test.CgVfxModulesScene;
 import com.crystalgraphics.harness.scene.test.CgWarmFrameLoadScene;
+import com.crystalgraphics.harness.scene.test.CgCanvasWorldScene;
 import com.crystalgraphics.harness.scene.test.CgWorldLabelsScene;
 import com.crystalgraphics.harness.scene.test.CgTextDemoScene;
 import com.crystalgraphics.harness.scene.test.CgVfxBlastsScene;
@@ -1853,6 +1854,18 @@ public final class SceneRegistry {
                 .needsDepthBuffer(true)
                 .build(),
             () -> new CgTextDemoScene()
+        );
+
+        reg.register(
+            SceneDescriptor.builder("canvas-world")
+                .description("Canvas paintings standing in the world beside the same painting on the HUD")
+                .lifecycleMode(SceneDescriptor.LifecycleMode.INTERACTIVE)
+                .category(SceneDescriptor.Category.SCENE)
+                .needsFbo(false)
+                .needsDepthBuffer(true)
+                .clearColor(0.0f, 0.0f, 0.0f, 1.0f)
+                .build(),
+            () -> new CgCanvasWorldScene()
         );
 
         reg.register(
