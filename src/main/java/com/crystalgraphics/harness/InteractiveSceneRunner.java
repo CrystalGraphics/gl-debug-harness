@@ -50,6 +50,7 @@ import com.crystalgraphics.harness.config.WorldSettings;
 import com.crystalgraphics.harness.debug.HarnessDebugTools;
 import com.crystalgraphics.harness.runtime.FrameClock;
 import com.crystalgraphics.harness.runtime.InputPauseHandler;
+import com.crystalgraphics.platform.input.CgInputStage;
 import com.crystalgraphics.harness.runtime.MainTarget;
 import com.crystalgraphics.harness.runtime.MotionProbe;
 import com.crystalgraphics.harness.runtime.OverlayCaptureOrchestrator;
@@ -691,6 +692,18 @@ public final class InteractiveSceneRunner implements CaptureCallback {
         }
     }
 
+    /* Playing: a 3D camera, the cursor held and no UI up. The harness is then the game with no screen in front */
+    private boolean inTheWorld() {
+        return scene.uses3DCamera() && !inputPauseHandler.isPaused() && (ui == null || !ui.shown());
+    }
+
+    private static boolean taken(CgSystemInput.Mouse.Event event) {
+        if (!CgInputStage.WORLD.wanted()) return false;
+        if (event.wheelDelta() != 0) return CgInputStage.WORLD.scrolled(event);
+        if (event.button() >= 0) return CgInputStage.WORLD.mouseButton(event);
+        return CgInputStage.WORLD.mouseMoved(event);
+    }
+
     private void pollInput() {
         HarnessWindow.pollEvents();
         if (RENDERDOC_AT != null && Arrays.asList(RENDERDOC_AT.split(",")).contains(Long.toString(frameClock.getFrameNumber()))) {
@@ -703,7 +716,9 @@ public final class InteractiveSceneRunner implements CaptureCallback {
             HarnessWindow.drainKeyboard();
             keys = withScriptedKeys(List.of());
         } else {
+            boolean world = inTheWorld();
             for (CgSystemInput.Mouse.Event event : HarnessWindow.drainMouse()) {
+                if (world && taken(event)) continue;
                 for (CgSystemInput.Mouse listener : mouseListeners) {
                     if (!listener.consumeMouseEvent(event)) break;
                 }
@@ -714,6 +729,7 @@ public final class InteractiveSceneRunner implements CaptureCallback {
         // Every scene's keyboard events pass the global binding below, whether or not the scene listens:
         // it has to work in every scene or it is a binding nobody can rely on.
         for (CgSystemInput.Keyboard.Event event : keys) {
+            if (inTheWorld() && CgInputStage.WORLD.wanted() && CgInputStage.WORLD.key(event)) continue;
             // Ctrl+R: re-read every asset from disk -- textures, shaders, materials, and whatever the
             // extensions and reload listeners keep.
             //
