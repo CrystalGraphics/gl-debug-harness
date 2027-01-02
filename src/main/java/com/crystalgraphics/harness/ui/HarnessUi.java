@@ -4,6 +4,7 @@ import com.crystalgui.screen.CgUiScreen;
 import com.crystalgraphics.harness.FrameInfo;
 import com.crystalgraphics.harness.config.HarnessContext;
 import com.crystalgraphics.loading.task.CgLoadPlan;
+import com.crystalgraphics.platform.input.CgInputStage;
 import com.crystalgraphics.platform.CgPlatform;
 import com.crystalgraphics.platform.input.CgInput;
 import com.crystalgraphics.platform.input.CgKeyCodes;
@@ -236,9 +237,12 @@ public final class HarnessUi implements CgSystemInput.Keyboard, CgSystemInput.Mo
             return false;
         }
         if (event.key() == CgKeyCodes.KEY_R && ctrlDown()) return true;
+        // Through the stage, as every host: the desktop listens on it, and so does whatever takes input ahead of it.
         // A desktop on its own thread takes every key and gives back what it left (CgScreens.giveBack); one on this
         // thread answers now, and what it left goes the same way
-        if (!CgUiScreen.keyboard().consumeKeyboardEvent(event) && !CgUiScreen.offerLeftKey(event)) CgScreens.giveBack(event);
+        boolean character = event.key() == CgKeyCodes.KEY_NONE && event.character() != 0;
+        boolean taken = character ? CgInputStage.SCREEN.character(event) : CgInputStage.SCREEN.key(event);
+        if (!taken && !CgUiScreen.offerLeftKey(event)) CgScreens.giveBack(event);
         return false;
     }
 
@@ -256,7 +260,9 @@ public final class HarnessUi implements CgSystemInput.Keyboard, CgSystemInput.Mo
     @Override
     public boolean consumeMouseEvent(CgSystemInput.Mouse.Event event) {
         if (!shown) return true;
-        CgUiScreen.mouse().consumeMouseEvent(event);
+        if (event.wheelDelta() != 0) CgInputStage.SCREEN.scrolled(event);
+        else if (event.button() >= 0) CgInputStage.SCREEN.mouseButton(event);
+        else CgInputStage.SCREEN.mouseMoved(event);
         return false;
     }
 

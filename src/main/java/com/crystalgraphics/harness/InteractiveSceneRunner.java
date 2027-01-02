@@ -709,22 +709,23 @@ public final class InteractiveSceneRunner implements CaptureCallback {
         if (RENDERDOC_AT != null && Arrays.asList(RENDERDOC_AT.split(",")).contains(Long.toString(frameClock.getFrameNumber()))) {
             RenderDoc.captureNextFrames(1);
         }
-        List<CgSystemInput.Keyboard.Event> keys;
+        // Unattended, live input is dropped; scripted input is the run's own, so it still reaches the scene
+        List<CgSystemInput.Mouse.Event> pointer = HarnessWindow.drainMouse();
+        List<CgSystemInput.Keyboard.Event> typed = HarnessWindow.drainKeyboard();
         if (UNATTENDED) {
-            // Live input is dropped; scripted presses are the run's own, so they still reach the scene.
-            HarnessWindow.drainMouse();
-            HarnessWindow.drainKeyboard();
-            keys = withScriptedKeys(List.of());
-        } else {
-            boolean world = inTheWorld();
-            for (CgSystemInput.Mouse.Event event : HarnessWindow.drainMouse()) {
-                if (world && taken(event)) continue;
-                for (CgSystemInput.Mouse listener : mouseListeners) {
-                    if (!listener.consumeMouseEvent(event)) break;
-                }
-            }
-            keys = withScriptedKeys(HarnessWindow.drainKeyboard());
+            pointer.clear();
+            typed.clear();
         }
+        pointer.addAll(HarnessWindow.drainScriptedMouse());
+        typed.addAll(HarnessWindow.drainScriptedKeyboard());
+        boolean world = inTheWorld();
+        for (CgSystemInput.Mouse.Event event : pointer) {
+            if (world && taken(event)) continue;
+            for (CgSystemInput.Mouse listener : mouseListeners) {
+                if (!listener.consumeMouseEvent(event)) break;
+            }
+        }
+        List<CgSystemInput.Keyboard.Event> keys = withScriptedKeys(typed);
 
         // Every scene's keyboard events pass the global binding below, whether or not the scene listens:
         // it has to work in every scene or it is a binding nobody can rely on.

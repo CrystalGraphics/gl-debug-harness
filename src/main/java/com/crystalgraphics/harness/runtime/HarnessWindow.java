@@ -422,6 +422,37 @@ public final class HarnessWindow {
         return was;
     }
 
+    private static final List<CgSystemInput.Mouse.Event> scriptedMouse = new ArrayList<>();
+    private static final List<CgSystemInput.Keyboard.Event> scriptedKeyboard = new ArrayList<>();
+
+    /**
+     * Queues a pointer event a script made, dispatched next frame the way a real one is, in unattended runs too.
+     *
+     * <pre>{@code
+     * HarnessWindow.script(new CgSystemInput.Mouse.Event(800, 450, 0, 0, 0, true, 0f, System.currentTimeMillis()));
+     * }</pre>
+     */
+    public static void script(CgSystemInput.Mouse.Event event) {
+        scriptedMouse.add(event);
+    }
+
+    /** As {@link #script(CgSystemInput.Mouse.Event)}, for a key or a typed character. */
+    public static void script(CgSystemInput.Keyboard.Event event) {
+        scriptedKeyboard.add(event);
+    }
+
+    public static List<CgSystemInput.Mouse.Event> drainScriptedMouse() {
+        List<CgSystemInput.Mouse.Event> events = new ArrayList<>(scriptedMouse);
+        scriptedMouse.clear();
+        return events;
+    }
+
+    public static List<CgSystemInput.Keyboard.Event> drainScriptedKeyboard() {
+        List<CgSystemInput.Keyboard.Event> events = new ArrayList<>(scriptedKeyboard);
+        scriptedKeyboard.clear();
+        return events;
+    }
+
     /** The keyboard events since the last drain, oldest first. */
     public static List<CgSystemInput.Keyboard.Event> drainKeyboard() {
         List<CgSystemInput.Keyboard.Event> events = new ArrayList<>(keyboard);
