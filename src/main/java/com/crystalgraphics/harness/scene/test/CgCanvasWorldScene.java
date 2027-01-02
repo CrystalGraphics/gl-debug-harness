@@ -14,6 +14,7 @@ import com.crystalgraphics.render.scene.CgScene;
 import com.crystalgraphics.render.scene.component.CgCanvasComponent;
 import com.crystalgraphics.render.scene.component.CgCanvasPainter;
 import com.crystalgraphics.render.scene.component.CgQuadComponent;
+import com.crystalgraphics.render.scene.sort.CgSortLayer;
 import com.crystalgraphics.render.stage.CgRenderStage;
 
 import org.joml.Quaternionf;
@@ -26,11 +27,14 @@ import java.util.List;
  * with a see-through pane before it and one behind it; one screen-sized at the window's middle, a pixel a pixel for
  * comparing with the HUD's; one facing the camera, one over a solid pane ({@code foreground}), one asked for a frame at
  * a time, and one whose painter throws. {@code -Dcrystalgraphics.harness.canvasWorld.spin=true} turns the left one,
- * for temporal anti-aliasing over moving text.
+ * for temporal anti-aliasing over moving text. {@code .canvasWorld.labels=<n>} spawns n small paintings instead, and
+ * {@code .canvasWorld.texts=<n>} n text components in the same places, to time one against the other.
  */
 public final class CgCanvasWorldScene implements InteractiveSceneLifecycle {
 
     private static final float W = 240f, H = 150f;
+    private static final int LABELS = Integer.getInteger("crystalgraphics.harness.canvasWorld.labels", 0);
+    private static final int TEXTS = Integer.getInteger("crystalgraphics.harness.canvasWorld.texts", 0);
     private static final boolean SPIN = Boolean.getBoolean("crystalgraphics.harness.canvasWorld.spin");
 
     private final List<CgCanvasComponent> signs = new ArrayList<>();
@@ -64,6 +68,22 @@ public final class CgCanvasWorldScene implements InteractiveSceneLifecycle {
         title = CgFont.load(HarnessFontUtil.LATIN_FONT, CgFontStyle.REGULAR, 16);
         small = CgFont.load(HarnessFontUtil.LATIN_FONT, CgFontStyle.REGULAR, 12);
         CgScene scene = CgScene.client();
+        if (LABELS + TEXTS > 0) {
+            int n = Math.max(LABELS, TEXTS), side = (int) Math.ceil(Math.sqrt(n));
+            ctx.getCamera3D().moveCamera(0f, 10f, 0f);
+            ctx.getCamera3D().setPitch(-16f);
+            for (int i = 0; i < n; i++) {
+                String text = "label " + i;
+                double x = (i % side - side * 0.5) * 1.5, z = -6 - (i / side) * 1.5;
+                if (TEXTS > 0) {
+                    scene.text(text).font(small).height(0.3f).at(x, 1, z).spawn();
+                } else {
+                    signs.add(scene.canvas((canvas, w, h) -> canvas.textDraw().text(text).font(small).at(2, 2).submit())
+                            .size(1.2f, 0.4f).pixelsPerBlock(50f).facing(CgQuadComponent.Facing.CAMERA).at(x, 1, z).spawn());
+                }
+            }
+            return;
+        }
         signs.add(scene.canvas(painter).size(2.4f, 1.5f).at(-2.7, 2.2, -4).spawn());
         signs.add(scene.canvas(painter).size(2.4f, 1.5f).at(0, 2.2, -4)
                 .rotation(new Quaternionf().rotateY(0.8f).rotateX(-0.3f)).spawn());
@@ -83,6 +103,14 @@ public final class CgCanvasWorldScene implements InteractiveSceneLifecycle {
             canvas.box(0, 0, w, h).fill(0xFFFF0000).draw();
             throw new IllegalStateException("a painter that throws, on purpose");
         }).size(1f, 1f).at(0, 0.4, -4).spawn());
+        // A solid sign with a pane behind it that sorts after it, so depth alone can hide the pane; a see-through one
+        // beside it for contrast
+        signs.add(scene.canvas(painter).solid(14f).at(-1.6, 3.9, -4).spawn().size(1.2f, 0.75f).pixelsPerBlock(200f));
+        signs.add(scene.canvas(painter).size(1.2f, 0.75f).pixelsPerBlock(200f).at(1.6, 3.9, -4).spawn());
+        for (double x : new double[]{-1.2, 2.0}) {
+            panes.add(scene.quad(0.8f, 0.8f, null).fill(CgPaint.color(0xFF30E0D0)).at(x, 3.9, -4.4)
+                    .layer(CgSortLayer.EFFECTS).spawn());
+        }
         oneFrame = scene.canvas(painter).size(1.2f, 0.75f).pixelsPerBlock(200f).at(1.4, 0.5, -4.5);
         hud = CgRenderStage.HUD.register(CgRenderStage.SCREEN_WIDGETS, frame -> {
             CgCanvas canvas = frame.canvas();
@@ -95,7 +123,7 @@ public final class CgCanvasWorldScene implements InteractiveSceneLifecycle {
 
     @Override
     public void render(HarnessContext ctx, FrameInfo frame) {
-        oneFrame.once();
+        if (oneFrame != null) oneFrame.once();
         if (SPIN) signs.get(0).rotation(new Quaternionf().rotateZ(frame.getFrameNumber() * 0.02f));
         HarnessWorld.fire(ctx, ctx.getCamera3D().getViewMatrix(), ctx.getProjection());
     }
