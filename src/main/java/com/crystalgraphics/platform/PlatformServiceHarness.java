@@ -35,6 +35,7 @@ import com.crystalgraphics.platform.input.CgInput;
 import com.crystalgraphics.platform.input.CgInputListener;
 import com.crystalgraphics.platform.input.CgInputStage;
 import com.crystalgraphics.platform.input.CgKeyBindings;
+import com.crystalgraphics.platform.input.CgKeyCodes;
 import com.crystalgraphics.platform.input.CgSystemInput;
 import com.crystalgraphics.trace.CgTrace;
 import com.crystalgraphics.util.trace.CgChannels;
@@ -134,7 +135,8 @@ public final class PlatformServiceHarness implements CgPlatformService {
         CgPlatform.provide(CgKeyBindings.HOST, binding -> CgInputStage.WORLD.register(1000, new CgInputListener() {
             @Override
             public boolean key(CgSystemInput.Keyboard.Event event) {
-                if (event.pressed() && !event.repeat() && event.key() == binding.defaultKey()) binding.press();
+                if (event.pressed() && !event.repeat() && binding.defaultKey() != CgKeyCodes.KEY_NONE
+                        && event.key() == binding.defaultKey()) binding.press();
                 return false;
             }
         }));
