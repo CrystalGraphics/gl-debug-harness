@@ -11,12 +11,21 @@ import org.lwjgl.glfw.Callbacks;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWErrorCallback;
 import org.lwjgl.glfw.GLFWImage;
+import org.lwjgl.glfw.GLFWNativeWin32;
+import org.lwjgl.system.Platform;
 import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11C;
 import org.lwjgl.opengl.GL30C;
 import org.lwjgl.opengl.GL43C;
 
+import java.lang.foreign.Arena;
+import java.lang.foreign.FunctionDescriptor;
+import java.lang.foreign.Linker;
+import java.lang.foreign.MemorySegment;
+import java.lang.foreign.SymbolLookup;
+import java.lang.foreign.ValueLayout;
+import java.lang.invoke.MethodHandle;
 import java.awt.Graphics2D;
 import java.awt.Image;
 import java.awt.RenderingHints;
@@ -82,6 +91,8 @@ public final class HarnessWindow {
     private static double travelX;
     private static double travelY;
     private static boolean grabbed;
+    /** What the last {@link #setGrabbed} asked for: held back while another program's window is in front. */
+    private static boolean grabWanted;
 
     private static long nextFrameNanos;
 
@@ -352,6 +363,7 @@ public final class HarnessWindow {
 
     public static void pollEvents() {
         GLFW.glfwPollEvents();
+        if (grabWanted && !grabbed) applyGrab();
     }
 
     public static void swapBuffers() {
@@ -467,14 +479,42 @@ public final class HarnessWindow {
         return events;
     }
 
-    /** Hides and captures the cursor for a mouse-look camera, or gives it back. */
+    /**
+     * Hides and captures the cursor for a mouse-look camera, or gives it back. A capture asked while another
+     * program's window is in front waits until this one is.
+     */
     public static void setGrabbed(boolean grab) {
-        grabbed = grab;
+        grabWanted = grab;
+        applyGrab();
+    }
+
+    private static void applyGrab() {
+        grabbed = grabWanted && inFront();
         if (window != 0L) {
             GLFW.glfwSetInputMode(window, GLFW.GLFW_CURSOR,
-                    grab ? GLFW.GLFW_CURSOR_DISABLED : GLFW.GLFW_CURSOR_NORMAL);
+                    grabbed ? GLFW.GLFW_CURSOR_DISABLED : GLFW.GLFW_CURSOR_NORMAL);
         }
         takeMouseDelta();
+    }
+
+    /** Windows' GetForegroundWindow, which LWJGL does not bind; null elsewhere. */
+    private static final MethodHandle FOREGROUND = Platform.get() != Platform.WINDOWS ? null
+            : Linker.nativeLinker().downcallHandle(
+                    SymbolLookup.libraryLookup("user32", Arena.global()).find("GetForegroundWindow").orElseThrow(),
+                    FunctionDescriptor.of(ValueLayout.ADDRESS));
+
+    /**
+     * Whether this is the window the user is in. GLFW's own focus on Windows is the thread's active window, true
+     * of a new window Windows did not bring forward, and a cursor captured then is fenced into a window behind.
+     */
+    private static boolean inFront() {
+        if (window == 0L || FOREGROUND == null) return window != 0L && isFocused();
+        try {
+            MemorySegment front = (MemorySegment) FOREGROUND.invokeExact();
+            return front.address() == GLFWNativeWin32.glfwGetWin32Window(window);
+        } catch (Throwable e) {
+            throw new IllegalStateException("GetForegroundWindow failed", e);
+        }
     }
 
     public static boolean isGrabbed() {
