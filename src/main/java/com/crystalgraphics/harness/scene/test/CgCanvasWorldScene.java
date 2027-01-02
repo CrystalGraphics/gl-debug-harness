@@ -1,5 +1,15 @@
 package com.crystalgraphics.harness.scene.test;
 
+import com.crystalgraphics.api.paint.CgColor;
+import com.crystalgraphics.api.paint.brush.CgBrush;
+import com.crystalgraphics.api.paint.effect.CgBackdropFilter;
+import com.crystalgraphics.api.paint.effect.CgEffect;
+import com.crystalgraphics.text.style.CgTextStyle;
+import com.crystalgraphics.widget.CgUserWidget;
+import com.crystalgraphics.widget.CgWidget;
+import com.crystalgraphics.widget.CgWidgetSlot;
+import com.crystalgraphics.widget.CgWidgetTree;
+import com.crystalgraphics.api.canvas.CgCanvasLayer;
 import com.crystalgraphics.api.canvas.CgCanvas;
 import com.crystalgraphics.api.paint.CgPaint;
 import com.crystalgraphics.api.font.CgFont;
@@ -33,6 +43,8 @@ import java.util.List;
 public final class CgCanvasWorldScene implements InteractiveSceneLifecycle {
 
     private static final float W = 240f, H = 150f;
+    private CgUserWidget board;
+    private int count;
     private static final int LABELS = Integer.getInteger("crystalgraphics.harness.canvasWorld.labels", 0);
     private static final int TEXTS = Integer.getInteger("crystalgraphics.harness.canvasWorld.texts", 0);
     private static final boolean SPIN = Boolean.getBoolean("crystalgraphics.harness.canvasWorld.spin");
@@ -111,6 +123,32 @@ public final class CgCanvasWorldScene implements InteractiveSceneLifecycle {
             panes.add(scene.quad(0.8f, 0.8f, null).fill(CgPaint.color(0xFF30E0D0)).at(x, 3.9, -4.4)
                     .layer(CgSortLayer.EFFECTS).spawn());
         }
+        // A layer has no form on a plane, so this one is painted into a picture: the two boxes fade as one
+        signs.add(scene.canvas((canvas, w, h) -> {
+            canvas.box(0, 0, w, h).fill(0xFF26282E).radius(10).draw();
+            try (CgCanvasLayer group = canvas.layer().opacity(0.5f)) {
+                canvas.box(20, 20, 130, 80).fill(0xFFE5484D).draw();
+                canvas.box(90, 50, 130, 80).fill(0xFF3B82F6).draw();
+            }
+            canvas.textDraw().text("layer: a picture").font(small).at(12, 128).color(0xFFFFFFFF).submit();
+        }).size(1.2f, 0.75f).pixelsPerBlock(200f).at(-1.6, -0.3, -4).spawn());
+        // Glass: the scene behind, here two panes, seen through the painting's own pane
+        panes.add(scene.quad(0.3f, 1f, null).fill(CgPaint.color(0xFFF2B93B)).at(-0.15, -0.3, -4.5).spawn());
+        panes.add(scene.quad(0.3f, 1f, null).fill(CgPaint.color(0xFF3BB273)).at(0.25, -0.3, -4.5).spawn());
+        signs.add(scene.canvas((canvas, w, h) -> canvas.textDraw().text("glass").font(title).at(12, 12).color(0xFFFFFFFF)
+                .submit()).backdropFilter(CgBackdropFilter.FROSTED, 16f).size(1.2f, 0.75f).pixelsPerBlock(200f)
+                .at(0, -0.3, -4).spawn());
+        // A widget as content, changed while it stands
+        CgTextStyle label = CgTextStyle.builder("harness:canvas_world_label").font(HarnessFontUtil.LATIN_FONT).size(24f)
+                .effect(CgEffect.fill("fill").paint(0xFFFFFFFF)).build();
+        board = CgWidgetTree.of(CgWidget.canvas("Root")
+                .child(CgWidget.border("Panel")
+                        .slot(CgWidgetSlot.builder().anchors(0f, 0f).offsets(0f, 0f, 240f, 150f).build())
+                        .brush(CgBrush.WHITE).brushColour(CgColor.argb(0xFF203048))
+                        .child(CgWidget.text("Count").style(label).text("widget 0")))
+                .build()).newInstance();
+        count = board.tree().index("Count");
+        signs.add(scene.canvas(board, 240f, 150f).size(1.2f, 0.75f).pixelsPerBlock(200f).at(1.6, -0.3, -4).spawn());
         oneFrame = scene.canvas(painter).size(1.2f, 0.75f).pixelsPerBlock(200f).at(1.4, 0.5, -4.5);
         hud = CgRenderStage.HUD.register(CgRenderStage.SCREEN_WIDGETS, frame -> {
             CgCanvas canvas = frame.canvas();
@@ -124,6 +162,7 @@ public final class CgCanvasWorldScene implements InteractiveSceneLifecycle {
     @Override
     public void render(HarnessContext ctx, FrameInfo frame) {
         if (oneFrame != null) oneFrame.once();
+        if (board != null) board.text(count, "widget " + frame.getFrameNumber() / 30);
         if (SPIN) signs.get(0).rotation(new Quaternionf().rotateZ(frame.getFrameNumber() * 0.02f));
         HarnessWorld.fire(ctx, ctx.getCamera3D().getViewMatrix(), ctx.getProjection());
     }
