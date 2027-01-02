@@ -37,7 +37,8 @@ import java.util.List;
  * with a see-through pane before it and one behind it; one screen-sized at the window's middle, a pixel a pixel for
  * comparing with the HUD's; one facing the camera, one over a solid pane ({@code foreground}), one asked for a frame at
  * a time, and one whose painter throws. {@code -Dcrystalgraphics.harness.canvasWorld.spin=true} turns the left one,
- * for temporal anti-aliasing over moving text. {@code .canvasWorld.labels=<n>} spawns n small paintings instead, and
+ * for temporal anti-aliasing over moving text ({@code .canvasWorld.spinAfterPost=true}
+ * draws it after post). {@code .canvasWorld.labels=<n>} spawns n small paintings instead, and
  * {@code .canvasWorld.texts=<n>} n text components in the same places, to time one against the other.
  */
 public final class CgCanvasWorldScene implements InteractiveSceneLifecycle {
@@ -149,6 +150,11 @@ public final class CgCanvasWorldScene implements InteractiveSceneLifecycle {
                 .build()).newInstance();
         count = board.tree().index("Count");
         signs.add(scene.canvas(board, 240f, 150f).size(1.2f, 0.75f).pixelsPerBlock(200f).at(1.6, -0.3, -4).spawn());
+        // Screen-sized and drawn after post: the HUD copy's colours, and no ghosting under temporal AA
+        signs.add(scene.canvas(painter).screenSize(W, H).facing(CgQuadComponent.Facing.CAMERA).afterPost(true)
+                .at(-3.6, -0.3, -4).spawn());
+        // Behind the solid sign, so its left part alone shows
+        signs.add(scene.canvas(painter).size(1.2f, 0.75f).pixelsPerBlock(200f).afterPost(true).at(-2.3, 4.05, -4.4).spawn());
         oneFrame = scene.canvas(painter).size(1.2f, 0.75f).pixelsPerBlock(200f).at(1.4, 0.5, -4.5);
         hud = CgRenderStage.HUD.register(CgRenderStage.SCREEN_WIDGETS, frame -> {
             CgCanvas canvas = frame.canvas();
@@ -163,7 +169,7 @@ public final class CgCanvasWorldScene implements InteractiveSceneLifecycle {
     public void render(HarnessContext ctx, FrameInfo frame) {
         if (oneFrame != null) oneFrame.once();
         if (board != null) board.text(count, "widget " + frame.getFrameNumber() / 30);
-        if (SPIN) signs.get(0).rotation(new Quaternionf().rotateZ(frame.getFrameNumber() * 0.02f));
+        if (SPIN) signs.get(0).afterPost(Boolean.getBoolean("crystalgraphics.harness.canvasWorld.spinAfterPost")).rotation(new Quaternionf().rotateZ(frame.getFrameNumber() * 0.02f));
         HarnessWorld.fire(ctx, ctx.getCamera3D().getViewMatrix(), ctx.getProjection());
     }
 
