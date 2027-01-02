@@ -23,15 +23,20 @@ import java.util.List;
 
 /**
  * Canvas paintings standing in the world beside the same painting on the HUD: one upright, one turned and tilted, one
- * with a see-through pane before it and one with a pane behind it.
+ * with a see-through pane before it and one behind it; one screen-sized at the window's middle, a pixel a pixel for
+ * comparing with the HUD's; one facing the camera, one over a solid pane ({@code foreground}), one asked for a frame at
+ * a time, and one whose painter throws. {@code -Dcrystalgraphics.harness.canvasWorld.spin=true} turns the left one,
+ * for temporal anti-aliasing over moving text.
  */
 public final class CgCanvasWorldScene implements InteractiveSceneLifecycle {
 
     private static final float W = 240f, H = 150f;
+    private static final boolean SPIN = Boolean.getBoolean("crystalgraphics.harness.canvasWorld.spin");
 
     private final List<CgCanvasComponent> signs = new ArrayList<>();
     private final List<CgQuadComponent> panes = new ArrayList<>();
     private CgRenderStage.Registration hud;
+    private CgCanvasComponent oneFrame;
 
     private CgFont title, small;
     private final CgCanvasPainter painter = this::paint;
@@ -66,6 +71,19 @@ public final class CgCanvasWorldScene implements InteractiveSceneLifecycle {
         signs.add(scene.canvas(painter).size(2.4f, 1.5f).at(0, 4.2, -5).spawn());
         panes.add(scene.quad(1f, 1.9f, null).fill(CgPaint.color(0x8040C0FF)).at(2.1, 2.2, -3.4).spawn());
         panes.add(scene.quad(1f, 1.9f, null).fill(CgPaint.color(0xFFC040FF)).at(3.5, 2.2, -4.6).spawn());
+        // Straight ahead of the camera, 4 blocks: its top left lands on a whole pixel at the window's middle less half
+        double pitch = Math.toRadians(6);
+        signs.add(scene.canvas(painter).screenSize(W, H)
+                .at(0, 2.2 - 4 * Math.sin(pitch), 2 - 4 * Math.cos(pitch)).spawn());
+        signs.add(scene.canvas(painter).size(1.2f, 0.75f).pixelsPerBlock(200f).facing(CgQuadComponent.Facing.CAMERA).at(-3.2, 0.7, -4.5)
+                .rotation(new Quaternionf().rotateY(1.2f)).spawn());
+        panes.add(scene.quad(1.6f, 1f, null).fill(CgPaint.color(0xFF808890)).at(3f, 0.7, -3.8).spawn());
+        signs.add(scene.canvas(painter).size(1.2f, 0.75f).pixelsPerBlock(200f).foreground(true).at(3f, 0.7, -4.4).spawn());
+        signs.add(scene.canvas((canvas, w, h) -> {
+            canvas.box(0, 0, w, h).fill(0xFFFF0000).draw();
+            throw new IllegalStateException("a painter that throws, on purpose");
+        }).size(1f, 1f).at(0, 0.4, -4).spawn());
+        oneFrame = scene.canvas(painter).size(1.2f, 0.75f).pixelsPerBlock(200f).at(1.4, 0.5, -4.5);
         hud = CgRenderStage.HUD.register(CgRenderStage.SCREEN_WIDGETS, frame -> {
             CgCanvas canvas = frame.canvas();
             canvas.save();
@@ -77,6 +95,8 @@ public final class CgCanvasWorldScene implements InteractiveSceneLifecycle {
 
     @Override
     public void render(HarnessContext ctx, FrameInfo frame) {
+        oneFrame.once();
+        if (SPIN) signs.get(0).rotation(new Quaternionf().rotateZ(frame.getFrameNumber() * 0.02f));
         HarnessWorld.fire(ctx, ctx.getCamera3D().getViewMatrix(), ctx.getProjection());
     }
 
