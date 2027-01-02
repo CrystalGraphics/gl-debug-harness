@@ -32,6 +32,10 @@ import com.crystalgraphics.platform.CgDesktopLibrary;
 import com.crystalgraphics.platform.input.CgClipboard;
 import com.crystalgraphics.lwjgl3.GlfwNativeWindow;
 import com.crystalgraphics.platform.input.CgInput;
+import com.crystalgraphics.platform.input.CgInputListener;
+import com.crystalgraphics.platform.input.CgInputStage;
+import com.crystalgraphics.platform.input.CgKeyBindings;
+import com.crystalgraphics.platform.input.CgSystemInput;
 import com.crystalgraphics.trace.CgTrace;
 import com.crystalgraphics.util.trace.CgChannels;
 import com.crystalgraphics.lwjgl3.Lwjgl3GLDriver;
@@ -126,6 +130,14 @@ public final class PlatformServiceHarness implements CgPlatformService {
         CgDepthConvention.world(true);
         CgPlatform.provide(CgInput.HOST, new InputGlfw(HarnessWindow::handle, HarnessWindow::focused));
         CgPlatform.provide(CgClipboard.HOST, new ClipboardGlfw(HarnessWindow::handle));
+        // No controls screen here: each binding is on its default key, with no screen up as a game's are
+        CgPlatform.provide(CgKeyBindings.HOST, binding -> CgInputStage.WORLD.register(1000, new CgInputListener() {
+            @Override
+            public boolean key(CgSystemInput.Keyboard.Event event) {
+                if (event.pressed() && !event.repeat() && event.key() == binding.defaultKey()) binding.press();
+                return false;
+            }
+        }));
         // Over the toolkit's clipboard, where the library is on the classpath and loads (Windows so far)
         CgDesktopLibrary.installIfPresent(GlfwNativeWindow.of(HarnessWindow::handle), GlfwNativeWindow::display);
         // No Minecraft: pictures draw with the engine's own canvas, so everything above the draw point runs as in game
